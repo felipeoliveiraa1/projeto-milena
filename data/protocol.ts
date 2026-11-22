@@ -258,7 +258,8 @@ export const SEGURANCA = [
   // para o mesmo sinal ter uma ordem só: 192.
   ...ALARMES_URGENTES,
   // Assoalho pélvico, articulações e diástase. Até 18/10 a aba Treino também
-  // mostrava estes avisos; com ela fora, eles moram só aqui.
+  // mostrava estes avisos; a de 22/11, com o treino da personal, não repete:
+  // eles moram só aqui.
   "Treino: escape de urina, sensação de peso ou de 'bola' na vagina, dor, ou a barriga formando um 'morrinho' no meio — pare, ajuste ou troque o exercício e fale com a fisioterapeuta pélvica.",
   "Dor ou pontada no joelho, no quadril ou na lombar durante o exercício — diferente do cansaço do músculo: diminua a carga ou a amplitude, ou troque o exercício. Inchou, travou, está mancando ou a dor desce para a perna, com formigamento ou fraqueza: médico.",
   "Com diástase, no treino: solte o ar no esforço e fuja de abdominal tradicional, prancha completa e saltos. Se a barriga formar um 'morrinho' no meio, o exercício está pesado demais para agora — a fisioterapeuta pélvica orienta o resto.",

@@ -216,8 +216,9 @@ export async function toggleSupplement(
 
 /**
  * O item da rotina que vale como o treino do dia ("Fazer a atividade física do
- * dia", bloco Movimento). Desde 18/10 não há mais aba Treino: o treino é este
- * check, e marcá-lo grava também `workout`, que é o que a nota do dia conta.
+ * dia", bloco Movimento). Desde 18/10 o treino é este check, e marcá-lo grava
+ * também `workout`, que é o que a nota do dia conta. A aba Treino que voltou em
+ * 22/11 só mostra o treino da personal; o registro continua sendo este item.
  */
 export const ID_TREINO_DO_DIA = "r-mov-atividade";
 

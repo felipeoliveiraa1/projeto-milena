@@ -8,7 +8,8 @@
  *
  * Até 18/10 havia também uma aba Treino, com um card próprio destes sinais e
  * dos ajustes do treino do dia. A aba saiu; o que vale para a segurança ficou
- * em SEGURANCA.
+ * em SEGURANCA. A aba Treino de 22/11 (o treino da personal) não repete estes
+ * sinais.
  *
  * Este arquivo não importa nada de propósito: protocol.ts importa daqui, e um
  * valor vindo de lá fecharia um ciclo de carregamento.
