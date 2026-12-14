@@ -408,8 +408,7 @@ export const SUPPLEMENTS: Supplement[] = [
       // data/alarmes.ts.
       "Caroço ou inchaço no pescoço, rouquidão que não passa, dificuldade para engolir ou falta de ar que vem piorando aos poucos: avise o médico. Falta de ar de repente é outra coisa: 192 (SAMU).",
       // A bula brasileira pede falar com o médico imediatamente em piora do
-      // humor ou pensamentos suicidas com remédios para perder peso — e ela
-      // está a poucos meses do parto.
+      // humor ou pensamentos suicidas com remédios para perder peso.
       "Tristeza ou desânimo que não passam, mudança fora do comum no humor ou no comportamento, ou pensamentos de se machucar ou de morrer: fale com o médico na hora, como pede a bula. Em crise, ligue 188 (CVV, 24 h, grátis) ou 192 (SAMU).",
       "Menstruação atrasada ou suspeita de gravidez: fale com o médico antes da próxima aplicação. Planeja engravidar? A bula pede parar o Mounjaro pelo menos 1 mês antes — combine com o médico.",
       // A bula: o comprimido pode perder efeito nas 4 semanas

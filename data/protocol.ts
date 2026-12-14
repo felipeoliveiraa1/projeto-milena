@@ -49,8 +49,6 @@ export const PERFIL = {
   alturaM: 1.61,
   /** Peso que ela informou em 29/09/2026. No dia a dia, vale a balança do app. */
   pesoInformadoKg: 85,
-  /** Afastamento dos retos abdominais medido. Orienta todo exercício de abdômen. */
-  diastaseCm: 3.9,
 };
 
 /* -------------------------------------------------------------------------- */
@@ -215,9 +213,8 @@ export const ROTINA_PADRAO: RotinaBloco[] = [
       {
         // Pedido dela em 12/10. O id já existiu até 04/08 ("Reduzir telas"),
         // com o mesmo sentido; as marcas daquela época são de antes da jornada.
-        // O celular pode ficar: com bebê pequeno, ele é despertador, babá
-        // eletrônica e o jeito de pedir ajuda à noite — por isso o som do
-        // despertador e da babá fica ligado. Os registros da noite são feitos
+        // O celular pode ficar: ele é despertador, babá eletrônica e o jeito
+        // de pedir ajuda à noite — por isso o som do despertador e da babá fica ligado. Os registros da noite são feitos
         // no app, então vêm antes.
         id: "r-n-telas",
         texto: "Telas fora 1 hora antes de dormir",
@@ -256,12 +253,12 @@ export const SEGURANCA = [
   // Em 12/10 saiu daqui a regra antiga de dor no peito ("procure atendimento"),
   // para o mesmo sinal ter uma ordem só: 192.
   ...ALARMES_URGENTES,
-  // Assoalho pélvico, articulações e diástase. Até 18/10 a aba Treino também
+  // Assoalho pélvico, articulações e abdômen. Até 18/10 a aba Treino também
   // mostrava estes avisos; a de 22/11, com o treino da personal, não repete:
   // eles moram só aqui.
   "Treino: escape de urina, sensação de peso ou de 'bola' na vagina, dor, ou a barriga formando um 'morrinho' no meio — pare, ajuste ou troque o exercício e fale com a fisioterapeuta pélvica.",
   "Dor ou pontada no joelho, no quadril ou na lombar durante o exercício — diferente do cansaço do músculo: diminua a carga ou a amplitude, ou troque o exercício. Inchou, travou, está mancando ou a dor desce para a perna, com formigamento ou fraqueza: médico.",
-  "Com diástase, no treino: solte o ar no esforço e fuja de abdominal tradicional, prancha completa e saltos. Se a barriga formar um 'morrinho' no meio, o exercício está pesado demais para agora — a fisioterapeuta pélvica orienta o resto.",
+  "Abdômen, no treino: solte o ar no esforço e fuja de abdominal tradicional, prancha completa e saltos. Se a barriga formar um 'morrinho' no meio, o exercício está pesado demais para agora — a fisioterapeuta pélvica orienta o resto.",
   // Ajustes de 12/10. É o que toda consulta antes de anestesia pergunta; com
   // tudo na mão antes de marcar, o cirurgião e o anestesista planejam o
   // preparo, e o médico que receitou decide sobre cada remédio a tempo.

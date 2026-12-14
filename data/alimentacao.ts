@@ -278,7 +278,7 @@ export const EVITAR = [
   },
   {
     item: "Álcool",
-    detalhe: "Quem paga a conta é o fígado, que já tem gordura.",
+    detalhe: "Sobrecarrega o fígado, atrapalha a perda de peso e pode piorar o enjoo do Mounjaro.",
   },
   {
     // Saiu em 12/10, a pedido dela. A dor de cabeça forte e diferente da de
@@ -291,7 +291,7 @@ export const EVITAR = [
   },
   {
     item: "Pré-treino, termogênico e chás prontos “para emagrecer”",
-    detalhe: "Pré-treino e termogênico costumam ter muita cafeína e outros estimulantes; chá pronto “seca-barriga” costuma ser diurético ou laxante. Com histórico de pressão alta e o Mounjaro, podem subir a pressão, disparar o coração e desidratar. Os chás da lista da nutricionista estão liberados, até 1 litro por dia; misturas prontas e cápsulas, não — nada disso entra sem o médico e a nutricionista.",
+    detalhe: "Pré-treino e termogênico costumam ter muita cafeína e outros estimulantes; chá pronto “seca-barriga” costuma ser diurético ou laxante. Podem subir a pressão, disparar o coração e desidratar — com o Mounjaro, o risco é maior. Os chás da lista da nutricionista estão liberados, até 1 litro por dia; misturas prontas e cápsulas, não — nada disso entra sem o médico e a nutricionista.",
   },
 ];
 
@@ -388,7 +388,7 @@ export const MUDANCAS: Mudanca[] = [
     agora:
       "Remédios do médico e o protocolo da nutricionista: dose, dia e horário são de quem receitou. O jejum e o plano alimentar se encaixam neles, nunca o contrário.",
     porque:
-      "Com Mounjaro e histórico de pressão alta e diabetes gestacional, mexer por conta própria é arriscado. Nenhum remédio é ajustado sem quem receitou.",
+      "Mexer por conta própria é arriscado, ainda mais com o Mounjaro. Nenhum remédio é ajustado sem quem receitou.",
   },
   {
     id: "jantar",
