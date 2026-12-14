@@ -1,5 +1,6 @@
 /**
- * Agenda de lembretes do dia: a hora de cada remédio e de cada copo de água.
+ * Agenda de lembretes do dia: a hora de cada remédio, de cada copo de água e
+ * da mensagem do dia.
  *
  * Só conta, sem React, sem banco e sem "use client": o servidor dos lembretes
  * (app/api/lembretes) usa estas mesmas funções para decidir o que avisar, e as
@@ -12,9 +13,9 @@
  * os lembretes andam junto — menos o remédio cuja hora ela mesma escolheu em
  * Ajustes (Preferencias.horariosRemedios): esse fica na hora dela.
  *
- * Remédio em pausa não entra na agenda: nem pela data da cirurgia, nem
- * pausado por ela na Farmácia (Preferencias.remediosPausados) — ver
- * suplementoEmPausa.
+ * Remédio em pausa não entra na agenda: nem o que já passou do último dia
+ * marcado, nem o pausado por ela na Farmácia (Preferencias.remediosPausados)
+ * — ver suplementoEmPausa.
  */
 
 import { formatarDuracao, horariosDaJanela, paraHHMM, paraMinutos } from "./janela";
@@ -28,18 +29,22 @@ import {
   type PeriodoRotina,
   type Supplement,
 } from "@/data/supplements";
+import { FRASE_DO_DIA_DA_CIRURGIA, fraseDaData } from "@/data/frases";
 
 export type Lembrete = {
   /** Estável no dia: "rem-07:40", "agua-03". O servidor usa para não avisar duas vezes. */
   id: string;
   /** "HH:MM". */
   hora: string;
-  tipo: "remedio" | "agua";
-  /** "Remédios · 07:40" | "Remédios · 07:00 · dia do Mounjaro" | "Água · 10:10". */
+  tipo: "remedio" | "agua" | "frase";
+  /**
+   * "Remédios · 07:40" | "Remédios · 07:00 · dia do Mounjaro" | "Água · 10:10" |
+   * "Faltam 40 dias para a cirurgia".
+   */
   titulo: string;
   /** Uma linha por item: "Mio-inositol (manhã) — 2 g — 20 min antes do café da manhã". */
   corpo: string;
-  /** Para onde o toque na notificação leva: "/rotina" para remédio, "/" para água. */
+  /** Para onde o toque na notificação leva: "/rotina" para remédio, "/" para água e frase. */
   url: string;
   /** Ids dos remédios do horário (o servidor pula os já marcados). */
   suplementos?: string[];
@@ -195,8 +200,8 @@ const NOME_ANCORA: Record<Ancora, { antes: string; junto: string; depois: string
  * do café", e os minutos são a folga que o app deu ao lembrete. O "antes"
  * leva os minutos, que vêm da receita ("20 min antes do café") — de uma hora
  * para cima, no jeito curto do app ("1 h", "1h20"). Antes de deitar sai "à
- * noite, antes de deitar": a B12 veio só "à noite", e a dose de cada item,
- * logo abaixo na tela, diz o resto.
+ * noite, antes de deitar", e a dose de cada item, logo abaixo na tela, diz o
+ * resto.
  */
 export function descreverHorarioPadrao(s: Supplement, prefs?: Preferencias): string | null {
   const regra = regraDoHorario(s, prefs);
@@ -219,8 +224,8 @@ export function descreverHorario(s: Supplement, prefs: Preferencias): string | n
  * O selo de hora do item nas telas (Farmácia e tela inicial), ou null sem
  * horário: "14:30 · horário seu" quando foi ela que escolheu; "Lembrete às
  * 07:00" no item com linha de lembrete própria — a hora é a do aviso, e quem
- * manda no horário de tomar é a receita (a de costume, no Mounjaro e na
- * testosterona); senão, "07:40 · 20 min antes do café".
+ * manda no horário de tomar é a receita (a de costume, no Mounjaro); senão,
+ * "07:40 · 20 min antes do café".
  */
 export function seloDoHorario(s: Supplement, prefs: Preferencias): string | null {
   const hora = horarioDoSuplemento(s, prefs);
@@ -231,7 +236,7 @@ export function seloDoHorario(s: Supplement, prefs: Preferencias): string | null
 }
 
 /** AAAA-MM-DD somando dias, sem fuso: a conta é de calendário. */
-function somarDias(data: string, dias: number): string {
+export function somarDias(data: string, dias: number): string {
   const [a, m, d] = data.split("-").map(Number);
   const t = new Date(Date.UTC(a, m - 1, d + dias));
   return t.toISOString().slice(0, 10);
@@ -243,24 +248,16 @@ export function dataCurtaDe(data: string): string {
 }
 
 /**
- * Dia em que o item começa a pausa antes da cirurgia (AAAA-MM-DD), ou null
- * quando não há pausa: a data da contagem precisa existir e ser a da cirurgia,
- * e o item precisa ter `pausaAntesDaCirurgiaDias`.
+ * Dia em que o item entra em pausa (AAAA-MM-DD): o seguinte ao último marcado
+ * (`ultimoDia`, em data/supplements.ts). null para o que não tem último dia.
  */
-export function inicioDaPausa(prefs: Preferencias, s: Supplement): string | null {
-  const { data, cirurgia } = prefs.contagem;
-  if (!cirurgia || !data || !s.pausaAntesDaCirurgiaDias) return null;
-  return somarDias(data, -s.pausaAntesDaCirurgiaDias);
+export function inicioDaPausa(s: Supplement): string | null {
+  return s.ultimoDia ? somarDias(s.ultimoDia, 1) : null;
 }
 
-/**
- * Em pausa pela data da cirurgia nesse dia? A pausa não acaba sozinha depois
- * da cirurgia: volta só quando o médico liberar — ela tira a marca "É a data
- * da cirurgia" ou a data da contagem, em Ajustes.
- */
-function emPausaPelaCirurgia(s: Supplement, prefs: Preferencias, data: string): boolean {
-  const inicio = inicioDaPausa(prefs, s);
-  return inicio !== null && data >= inicio;
+/** Já passou do último dia? A pausa não acaba sozinha: volta quando o médico liberar. */
+function passouDoUltimoDia(s: Supplement, data: string): boolean {
+  return s.ultimoDia !== undefined && data > s.ultimoDia;
 }
 
 /**
@@ -273,26 +270,11 @@ export function pausadoPorVoce(s: Supplement, prefs: Preferencias): boolean {
 }
 
 /**
- * O item está em pausa nesse dia — pela cirurgia ou porque ela pausou? Em
- * pausa, sai dos lembretes, da tela inicial e da lista do dia.
+ * O item está em pausa nesse dia — porque passou do último ou porque ela
+ * pausou? Em pausa, sai dos lembretes, da tela inicial e da lista do dia.
  */
 export function suplementoEmPausa(s: Supplement, prefs: Preferencias, data: string): boolean {
-  return emPausaPelaCirurgia(s, prefs, data) || pausadoPorVoce(s, prefs);
-}
-
-/**
- * Por que o item está em pausa nesse dia, ou null. A da cirurgia ganha: ela
- * só acaba com a liberação do médico, e o "Retomar" da Farmácia não pode
- * passar por cima dela.
- */
-export function motivoDaPausa(
-  s: Supplement,
-  prefs: Preferencias,
-  data: string,
-): "cirurgia" | "voce" | null {
-  if (emPausaPelaCirurgia(s, prefs, data)) return "cirurgia";
-  if (pausadoPorVoce(s, prefs)) return "voce";
-  return null;
+  return passouDoUltimoDia(s, data) || pausadoPorVoce(s, prefs);
 }
 
 /**
@@ -386,7 +368,7 @@ function diaDaSemanaDe(data: string): number {
 
 /**
  * "Remédios · 07:00" e, no dia de um semanal, o aviso de que o dia é dele:
- * "· dia do Mounjaro", "· Vitamina D3 hoje". Recebe os ids do horário porque o
+ * "· dia do Mounjaro". Recebe os ids do horário porque o
  * servidor monta o título de novo quando tira do aviso o que ela já marcou —
  * Mounjaro já aplicado não pode continuar no título.
  */
@@ -447,48 +429,63 @@ export function inicioDosExames(prefs: Preferencias): string | null {
   return somarDias(data, -EXAMES_ANTES_DA_CIRURGIA_DIAS);
 }
 
-/**
- * Avisos de um dia só, ligados à data da cirurgia: no dia em que começam os
- * exames e no dia em que cada grupo de remédios entra em pausa. Os remédios
- * somem sozinhos da lista e dos alarmes; o aviso é para ela não estranhar —
- * e para saber que só voltam com a liberação do médico.
- */
-/** "a, b e c". */
-function juntarComE(nomes: string[]): string {
-  return nomes.length <= 1 ? nomes.join("") : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
-}
-
+/** O aviso de um dia só, ligado à data da cirurgia: o começo dos exames. */
 function lembretesDaCirurgia(prefs: Preferencias, data: string): Lembrete[] {
-  const lista: Lembrete[] = [];
-  if (inicioDosExames(prefs) === data) {
-    lista.push({
+  if (inicioDosExames(prefs) !== data) return [];
+  return [
+    {
       id: "cirurgia-exames",
       hora: horaDaAncora(prefs, "cafe"),
       tipo: "remedio",
       titulo: "Cirurgia · exames",
       corpo: `Faltam ${EXAMES_ANTES_DA_CIRURGIA_DIAS} dias para a cirurgia: hora de começar os exames pré-operatórios.`,
       url: "/",
-    });
-  }
-  const pausamHoje = SUPPLEMENTS.filter((s) => inicioDaPausa(prefs, s) === data);
-  if (pausamHoje.length > 0) {
-    const dias = pausamHoje[0].pausaAntesDaCirurgiaDias;
-    lista.push({
-      id: "cirurgia-pausa",
-      hora: horaDaAncora(prefs, "acordar"),
-      tipo: "remedio",
-      titulo: "Cirurgia · pausa a partir de hoje",
-      corpo: `${dias} dias antes da cirurgia: ${juntarComE(pausamHoje.map((s) => s.curto))} param hoje e só voltam quando o médico liberar.`,
-      url: "/rotina",
-    });
-  }
-  return lista;
+    },
+  ];
+}
+
+/**
+ * A mensagem do dia, com quantos dias faltam quando a data da contagem é a da
+ * cirurgia. Depois da cirurgia não há mais mensagem: todas falam de chegar lá.
+ */
+export function fraseDeHoje(
+  prefs: Preferencias,
+  data: string,
+): { titulo: string; texto: string } | null {
+  const { data: dia, cirurgia } = prefs.contagem;
+  const faltam = cirurgia && dia ? diasAte(dia, data) : null;
+  if (faltam === null) return { titulo: "Milena, sem desculpa", texto: fraseDaData(data) };
+  if (faltam < 0) return null;
+  if (faltam === 0) return { titulo: "É hoje, Milena", texto: FRASE_DO_DIA_DA_CIRURGIA };
+  return {
+    titulo:
+      faltam === 1 ? "Falta 1 dia para a cirurgia" : `Faltam ${faltam} dias para a cirurgia`,
+    texto: fraseDaData(data),
+  };
+}
+
+/** Sempre às 15h, a pedido dela: não anda com a hora de acordar nem com a janela. */
+export const HORA_DA_FRASE = "15:00";
+
+function lembreteDaFrase(prefs: Preferencias, data: string): Lembrete[] {
+  const frase = fraseDeHoje(prefs, data);
+  if (!frase) return [];
+  return [
+    {
+      id: "frase",
+      hora: HORA_DA_FRASE,
+      tipo: "frase",
+      titulo: frase.titulo,
+      corpo: frase.texto,
+      url: "/",
+    },
+  ];
 }
 
 /**
  * Todos os lembretes de um dia (AAAA-MM-DD), em ordem de hora. Sem `todos`,
  * respeita os tipos que ela desligou em Ajustes (lembretesRemedios,
- * lembretesAgua). Na mesma hora, o remédio vem antes da água.
+ * lembretesAgua, lembretesFrase). Na mesma hora, o remédio vem primeiro.
  */
 export function agendaDoDia(
   prefs: Preferencias,
@@ -500,8 +497,9 @@ export function agendaDoDia(
     ...(todos || prefs.lembretesRemedios ? lembretesDeRemedios(prefs, data) : []),
     ...(todos || prefs.lembretesRemedios ? lembretesDaCirurgia(prefs, data) : []),
     ...(todos || prefs.lembretesAgua ? lembretesDeAgua(prefs) : []),
+    ...(todos || prefs.lembretesFrase ? lembreteDaFrase(prefs, data) : []),
   ];
-  const ordemTipo = { remedio: 0, agua: 1 } as const;
+  const ordemTipo = { remedio: 0, agua: 1, frase: 2 } as const;
   return lista.sort(
     (a, b) =>
       a.hora.localeCompare(b.hora) || ordemTipo[a.tipo] - ordemTipo[b.tipo] || a.id.localeCompare(b.id),

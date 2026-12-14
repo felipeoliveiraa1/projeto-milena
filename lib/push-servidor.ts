@@ -123,16 +123,22 @@ export function inscricaoValida(valor: unknown): valor is Inscricao {
 
 export type ResultadoEnvio = "ok" | "expirada" | "erro";
 
+/** Lembrete atrasado mais de meia hora já não serve: o serviço descarta. */
+const VALE_MEIA_HORA = 30 * 60;
+
 /** Manda um aviso. 404/410 do serviço de push = a inscrição não existe mais. */
-export async function enviar(sub: Inscricao, aviso: Aviso): Promise<ResultadoEnvio> {
+export async function enviar(
+  sub: Inscricao,
+  aviso: Aviso,
+  valePorSegundos: number = VALE_MEIA_HORA,
+): Promise<ResultadoEnvio> {
   if (!inscricaoValida(sub)) return "erro";
   try {
     await webpush.sendNotification(
       { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
       JSON.stringify(aviso),
       {
-        // Lembrete atrasado mais de meia hora já não serve: o serviço descarta.
-        TTL: 30 * 60,
+        TTL: valePorSegundos,
         urgency: "high",
         timeout: 10_000,
       },

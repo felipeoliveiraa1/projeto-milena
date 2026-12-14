@@ -1,6 +1,7 @@
 import { DaySwitch } from "@/components/day-switch";
 import { ContagemRegressiva } from "@/components/contagem";
 import { DailySummary } from "@/components/daily-summary";
+import { FraseDoDia } from "@/components/frase-do-dia";
 import { MealChecklist } from "@/components/meal-checklist";
 import { RoutineNow } from "@/components/routine-now";
 import { WaterTracker } from "@/components/water-tracker";
@@ -13,6 +14,7 @@ export default function HomePage() {
     <div className="stagger space-y-4">
       <DaySwitch />
       <ContagemRegressiva />
+      <FraseDoDia />
       <DailySummary />
       <RoutineNow />
       <MealChecklist />

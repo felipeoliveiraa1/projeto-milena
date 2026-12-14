@@ -11,7 +11,7 @@ export type DayCheck = {
   workout: boolean;
   /**
    * Guarda três tipos de registro, distinguidos pelo id:
-   * - remédios e suplementos (mounjaro, b12, colageno, ...) — data/supplements.ts
+   * - remédios e suplementos (mounjaro, colageno, ...) — data/supplements.ts
    * - itens da rotina (r-m-agua, r-n-dormir, ...) — data/protocol.ts
    * - textos do dia (txt:gratidao, txt:sintomas), que guardam string
    *

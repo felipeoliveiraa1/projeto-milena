@@ -7,6 +7,7 @@
  * e a gravação ficam em lib/settings.ts.
  */
 
+import { PLANO_20_DIAS_DESDE } from "@/data/meals";
 import { HORA_VIRADA_DO_DIA } from "./date";
 
 /** Data que ela escolhe para a contagem regressiva da tela inicial. */
@@ -16,8 +17,8 @@ export type Contagem = {
   /** Do que é a contagem, em poucas palavras ("a cirurgia"). Pode ficar vazio. */
   titulo: string;
   /**
-   * A data é a da cirurgia: liga as pausas que vêm antes dela (ômega-3 e
-   * curcumina, 30 dias antes — ver data/supplements.ts).
+   * A data é a da cirurgia: liga o aviso dos exames, 45 dias antes, e os dias
+   * que faltam na mensagem do dia (lib/lembretes.ts).
    */
   cirurgia: boolean;
 };
@@ -48,6 +49,10 @@ export type Preferencias = {
   /** Lembretes no celular, por tipo. Valem para todos os aparelhos ativados. */
   lembretesRemedios: boolean;
   lembretesAgua: boolean;
+  /** A mensagem de cobrança, uma por dia, às 15h (data/frases.ts). */
+  lembretesFrase: boolean;
+  /** Dia 1 do plano alimentar de 20 dias, AAAA-MM-DD (lib/plano.ts). */
+  planoInicio: string;
   /**
    * O horário que ela escolheu para um remédio, "HH:MM", pelo id do item
    * (data/supplements.ts). Item fora daqui fica no horário que o app calcula
@@ -82,6 +87,8 @@ export const PREFERENCIAS_PADRAO: Preferencias = {
   contagem: { data: null, titulo: "", cirurgia: false },
   lembretesRemedios: true,
   lembretesAgua: true,
+  lembretesFrase: true,
+  planoInicio: PLANO_20_DIAS_DESDE,
   horariosRemedios: {},
   // Desde 24/10 o psyllium começa em pausa. As preferências gravadas antes
   // não têm o campo e recebem este padrão (normalizaPreferencias): é assim
@@ -282,6 +289,9 @@ export function normalizaPreferencias(valor: unknown): Preferencias | null {
     contagem: contagemValida(p.contagem),
     lembretesRemedios: typeof p.lembretesRemedios === "boolean" ? p.lembretesRemedios : P.lembretesRemedios,
     lembretesAgua: typeof p.lembretesAgua === "boolean" ? p.lembretesAgua : P.lembretesAgua,
+    // Gravado antes de 14/12 não tem estes dois: a mensagem ligada e o dia 1 de fábrica.
+    lembretesFrase: typeof p.lembretesFrase === "boolean" ? p.lembretesFrase : P.lembretesFrase,
+    planoInicio: ehDataValida(p.planoInicio) ? p.planoInicio : P.planoInicio,
     // Gravado antes de 22/10 não tem o campo: nenhum horário escolhido.
     horariosRemedios: horariosRemediosValidos(p.horariosRemedios),
     remediosPausados: remediosPausadosValidos(p.remediosPausados),

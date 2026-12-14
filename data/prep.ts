@@ -1,9 +1,9 @@
 /**
- * Preparo e conservação dos alimentos do plano da nutricionista (18/10/2026).
+ * Preparo e conservação do plano de 20 dias da nutricionista (dezembro/2026).
  *
- * O que congela, o que só refrigera e o que precisa ser feito na hora — para
- * as proteínas e os grãos da semana caberem numa sessão de preparo. As porções
- * são as do plano (data/meals.ts): 150 g de frango e 140 g de peixe no almoço.
+ * O que congela, o que só refrigera e o que precisa ser feito na hora — para o
+ * caldinho, a carne e os sucos da semana caberem numa sessão de preparo. As
+ * porções são as do plano (data/meals.ts).
  *
  * As validades são as regras gerais de segurança dos alimentos: comida pronta
  * fica até 3 dias na geladeira e até 3 meses no congelador, bem fechada. O
@@ -31,63 +31,55 @@ export type PrepGrupo = {
 export const ESTRATEGIA = {
   titulo: "Uma sessão de preparo na semana",
   texto:
-    "As proteínas e os grãos da semana saem de uma vez, no dia da compra, na divisão de opções que você escolheu na lista. Na geladeira fica o que você come em até 3 dias; o resto vai congelado em porções.",
+    "O caldinho, a carne e os kits do suco saem de uma vez, no dia da compra. Na geladeira fica o que você toma ou come em até 3 dias; o resto vai congelado em porções.",
   passos: [
-    "Faça a compra pela lista — ela já sai com as quantidades da divisão que você escolheu.",
-    "Comece pelo que demora: o grão-de-bico (de molho na véspera, se for o seco), a quinoa e a batata-doce.",
-    "Grelhe o frango e separe em porções de 150 g para o almoço — e, se for usar no café da manhã no lugar da sardinha ou do atum, porções de 80 g desfiado.",
-    "Porcione o peixe cru com uma folga — os 140 g do plano são do peixe já grelhado ou assado, e ele encolhe no preparo — e congele.",
-    "Cozinhe os legumes da semana e alguns ovos para os lanches.",
-    "Enquanto isso, lave e seque bem as folhas e corte os legumes crus da salada.",
+    "Faça a compra pela lista, na fase certa: a semana 1 ou uma das semanas 2 e 3.",
+    "Cozinhe o frango ou a carne magra e separe em porções de 200 g.",
+    "Faça os caldinhos da semana: para cada um, 1 abobrinha, 1 batata pequena, 1 dente de alho, 1 cm de gengibre e água até cobrir.",
+    "Monte os kits do Suco Detox, um por saquinho: 2 fatias de abacaxi, 1 kiwi (ou 1 fatia de mamão) e 3 folhas de couve lavadas.",
+    "Nas semanas 2 e 3, cozinhe também a abóbora ou a mandioquinha (60 g por porção) e os vegetais (80 g por porção), e lave e seque as folhas da salada.",
     "Resfrie rápido antes de guardar e etiquete tudo com nome e data.",
-    "No meio da semana: passe para a geladeira o que vai até domingo e compre folhas frescas, se precisar.",
+    "Toda noite, deixe a chia do dia seguinte de molho na geladeira: ela precisa de pelo menos 6 horas.",
   ],
-  dica: "Uma balança de cozinha ajuda nas medidas que mais importam: 150 g de frango e 140 g de peixe no almoço, e a dose do whey.",
+  dica: "Uma balança de cozinha ajuda na medida que mais importa: os 200 g de frango ou carne de cada porção.",
 };
 
 export const PREPARO: PrepGrupo[] = [
   {
     id: "congelar",
     titulo: "Pode congelar",
-    descricao: "Cozinhe, resfrie rápido, porcione e etiquete com nome e data.",
+    descricao: "Prepare, resfrie rápido, porcione e etiquete com nome e data.",
     icone: "snow",
     itens: [
       {
+        id: "p-caldinho",
+        nome: "Caldinho Detox",
+        como: "Cozinhe, resfrie e congele uma porção por pote. Descongele na geladeira de um dia para o outro e ferva antes de tomar.",
+        validade: "até 3 meses congelado",
+        alerta: "A batata muda um pouco de textura: bata ou mexa bem depois de esquentar. O psyllium entra só na hora.",
+      },
+      {
         id: "p-frango",
-        nome: "Frango grelhado ou desfiado",
-        como: "Grelhe, resfrie e divida em porções de 150 g (almoço) — ou de 80 g desfiado, para o café da manhã.",
+        nome: "Frango ou carne magra, prontos",
+        como: "Cozinhe, grelhe ou desfie, resfrie e divida em porções de 200 g.",
         validade: "até 3 meses congelado",
       },
       {
-        id: "p-peixe",
-        nome: "Peixe porcionado",
-        como: "Congele cru, limpo e porcionado, com uma folga sobre os 140 g: a medida do plano é a do peixe pronto.",
-        validade: "até 3 meses congelado",
-        alerta: "Tempere com limão só perto do preparo — o limão 'cozinha' o peixe na geladeira.",
-      },
-      {
-        id: "p-grao-de-bico",
-        nome: "Grão-de-bico cozido",
-        como: "Deixe o seco de molho de 8 a 12 horas, troque a água e cozinhe até ficar macio. Escorra, resfrie e congele em porções de 150 g.",
+        id: "p-kit-suco",
+        nome: "Kit do Suco Detox",
+        como: "Abacaxi e kiwi (ou mamão) picados e couve lavada e bem seca, um suco por saquinho. Na hora, é só bater com os 300 ml de água ou água de coco.",
         validade: "até 3 meses congelado",
       },
       {
-        id: "p-quinoa",
-        nome: "Quinoa cozida",
-        como: "Lave bem antes de cozinhar (tira o amargo). Cozinhe, resfrie rápido e congele em porções.",
-        validade: "até 3 meses congelado",
-        alerta: "Não deixe a quinoa pronta esfriando fora da geladeira por horas.",
-      },
-      {
-        id: "p-batata-doce",
-        nome: "Batata-doce assada",
-        como: "Asse, deixe esfriar e congele em porções de 100 g. Esquente no forno ou na frigideira.",
+        id: "p-abobora",
+        nome: "Abóbora ou mandioquinha cozida",
+        como: "Cozinhe, deixe esfriar e congele em porções de 60 g.",
         validade: "até 3 meses congelado",
       },
       {
         id: "p-legumes-cozidos",
-        nome: "Legumes cozidos",
-        como: "Brócolis, vagem, cenoura e abobrinha: branqueie (1–2 min na água fervente), resfrie no gelo, seque e congele em porções de 100 g.",
+        nome: "Vegetais cozidos",
+        como: "Brócolis, vagem, cenoura e chuchu: 1 a 2 minutos na água fervente, gelo, secar bem e congelar em porções de 80 g.",
         validade: "até 3 meses congelado",
       },
     ],
@@ -99,48 +91,36 @@ export const PREPARO: PrepGrupo[] = [
     icone: "fridge",
     itens: [
       {
-        id: "p-ovos",
-        nome: "Ovos cozidos",
-        como: "Guarde com casca, em pote fechado, na geladeira.",
-        validade: "até 5 dias",
+        id: "p-gel-chia",
+        nome: "Gel de Chia",
+        como: "1 colher de sopa de chia em 100 ml de água, em pote fechado. Mexa de novo depois de uns minutos, para não empelotar.",
+        validade: "de 6 horas a 3 dias",
+        alerta: "Não coma a chia seca: ela incha ao encontrar água. Só depois de hidratada.",
       },
       {
         id: "p-proteina-pronta",
-        nome: "Frango, peixe e grãos prontos",
+        nome: "Caldinho e carne prontos",
         como: "Na geladeira, só o que você come nos próximos dias. O resto, congelado.",
+        validade: "até 3 dias",
+      },
+      {
+        id: "p-couve",
+        nome: "Couve lavada",
+        como: "Lave, seque muito bem e guarde em pote fechado com papel-toalha.",
+        validade: "3 a 4 dias",
+        alerta: "Folha guardada molhada estraga rápido.",
+      },
+      {
+        id: "p-abacaxi",
+        nome: "Abacaxi picado",
+        como: "Descasque, corte nas fatias do suco e guarde em pote fechado.",
         validade: "até 3 dias",
       },
       {
         id: "p-folhas",
         nome: "Salada lavada e seca",
-        como: "Higienize, seque muito bem e guarde em pote fechado com papel-toalha.",
+        como: "Semanas 2 e 3. Higienize, seque muito bem e guarde em pote fechado com papel-toalha.",
         validade: "3 a 4 dias",
-        alerta: "Folha guardada molhada estraga rápido.",
-      },
-      {
-        id: "p-legumes-crus",
-        nome: "Legumes crus cortados",
-        como: "Cenoura ralada e pepino em pote fechado. O tomate, corte perto de comer.",
-        validade: "até 3 dias",
-      },
-      {
-        id: "p-linhaca",
-        nome: "Linhaça moída",
-        como: "Depois de aberta, na geladeira, em pote bem fechado e longe da luz.",
-        alerta: "Moída, ela perde o frescor rápido: cheiro de ranço, jogue fora.",
-      },
-      {
-        id: "p-kefir",
-        nome: "Kefir ou iogurte natural",
-        como: "Fechado na geladeira até a hora de comer. Com a chia: misture e espere uns minutos antes de comer.",
-        validade: "siga o rótulo — aberto, poucos dias",
-        alerta: "Não congele: separa e fica aguado.",
-      },
-      {
-        id: "p-queijo",
-        nome: "Queijo branco sem lactose",
-        como: "No pote, bem fechado, na parte mais fria da geladeira.",
-        validade: "poucos dias depois de aberto — siga o rótulo",
       },
     ],
   },
@@ -151,31 +131,21 @@ export const PREPARO: PrepGrupo[] = [
     icone: "flame",
     itens: [
       {
-        id: "p-omelete",
-        nome: "Omelete e ovos mexidos",
-        como: "Sempre na hora, numa frigideira antiaderente, com o fio de azeite do plano.",
+        id: "p-suco",
+        nome: "Suco Detox",
+        como: "Bata na hora de tomar e tome logo: parado, ele escurece e separa.",
       },
       {
-        id: "p-shake",
-        nome: "Shake de whey",
-        como: "Bata na hora de tomar e tome logo. O pó fica fora da geladeira, com o pote bem fechado.",
-      },
-      {
-        id: "p-molho",
-        nome: "Molho de azeite e limão",
-        como: "A colher de azeite com o limão espremido na hora.",
+        id: "p-psyllium",
+        nome: "Psyllium",
+        como: "Dilua bem na hora e tome logo, antes de engrossar, com bastante água junto.",
+        alerta: "Nunca seco: ele incha e pode entalar.",
       },
       {
         id: "p-salada-temperada",
         nome: "Salada temperada",
-        como: "Tempere só na hora de comer.",
+        como: "O azeite e o limão, só na hora de comer.",
         alerta: "Temperada com antecedência, a folha murcha.",
-      },
-      {
-        id: "p-peixe-descongelado",
-        nome: "Peixe descongelado",
-        como: "Descongele na geladeira, nunca em cima da pia, e prepare.",
-        alerta: "Peixe descongelado não volta cru para o congelador.",
       },
     ],
   },

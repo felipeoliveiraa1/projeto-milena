@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Moon, Timer, Utensils } from "lucide-react";
+import { ChevronDown, Moon, ShieldAlert, Timer, Utensils } from "lucide-react";
 import {
+  ALERTA_DO_PLANO,
+  DIAS_DO_PLANO,
+  FASES,
   PLANO_ATUAL_DESDE,
   REFEICOES_META,
   REFEICOES_ORDEM,
   chaveOpcao,
   lerOpcao,
   proteinaDaRefeicao,
-  refeicaoDoPlano,
   refeicoesDaData,
   type RefeicaoId,
   type RefeicaoPlanoId,
@@ -20,6 +22,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { getDay, getTextoDoDia, setTextoDoDia, toggleMeal } from "@/lib/storage";
 import { duracaoJanela, formatarDuracao, horariosDaJanela, useJanela } from "@/lib/jejum";
+import { planoDaData, situacaoDoPlano } from "@/lib/plano";
+import { usePreferencias } from "@/lib/settings";
 import { useDia } from "@/components/day-context";
 import { cn, juntarUnidades } from "@/lib/utils";
 
@@ -49,10 +53,15 @@ export function MealChecklist() {
   // Até as preferências chegarem, a janela é a de fábrica: os horários guardam
   // o lugar, mas ficam escondidos — nada de 08:00 para quem abre às 09:00.
   const esperando = carregando && "invisible";
-  // Do plano da nutricionista em diante, três refeições com duas opções cada.
-  // Os dias de antes mostram as quatro refeições que tinham, só para marcar.
+  const { prefs } = usePreferencias();
+  // Do primeiro plano da nutricionista em diante, três refeições, com uma ou
+  // duas opções cada. Os dias de antes mostram as quatro refeições que tinham,
+  // só para marcar.
   const planoNovo = data >= PLANO_ATUAL_DESDE;
   const ids = refeicoesDaData(data);
+  // Em que dia do plano de 20 dias a data cai; null nos dias do plano anterior.
+  const situacao = situacaoDoPlano(data, prefs.planoInicio);
+  const plano = planoDaData(data, prefs.planoInicio);
 
   useEffect(() => {
     // Resposta atrasada de outro dia (troca de dia, virada das 05:00) não vale.
@@ -155,10 +164,9 @@ export function MealChecklist() {
   const feitas = hydrated ? ids.filter((id) => checks[id] === true).length : 0;
   // Refeição marcada sem opção conta a menor das duas (ver proteinaDaRefeicao).
   const proteinaMarcada = hydrated
-    ? REFEICOES_ORDEM.filter((id) => checks[id] === true).reduce(
-        (s, id) => s + proteinaDaRefeicao(id, opcoes[id] ?? null),
-        0,
-      )
+    ? plano
+        .filter((r) => checks[r.id] === true)
+        .reduce((s, r) => s + proteinaDaRefeicao(r, opcoes[r.id] ?? null), 0)
     : 0;
 
   return (
@@ -167,7 +175,15 @@ export function MealChecklist() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <Eyebrow className="text-clay">
-              {planoNovo ? "Plano da nutricionista" : "Cardápio anterior"}
+              {situacao && !situacao.terminou ? (
+                <span className={cn("tabular", esperando)}>
+                  Dia {situacao.dia} de {DIAS_DO_PLANO} · {FASES[situacao.fase].nome}
+                </span>
+              ) : planoNovo ? (
+                "Plano da nutricionista"
+              ) : (
+                "Cardápio anterior"
+              )}
             </Eyebrow>
             <CardTitle className="mt-1.5">
               {ehHoje ? "Refeições de hoje" : "Refeições do dia"}
@@ -245,14 +261,30 @@ export function MealChecklist() {
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl2 bg-brand-soft/60 px-3.5 py-2.5 text-[0.6875rem] font-semibold text-brand">
-          {ORDEM_CONSUMO.map((o, i) => (
-            <span key={o.o} className="flex items-center gap-1.5">
-              {i > 0 && <span className="text-brand/40">→</span>}
-              <span>{o.o}</span>
-            </span>
-          ))}
-        </div>
+        {situacao?.terminou && (
+          <p className={cn("rounded-xl2 bg-gold-soft px-3.5 py-2.5 text-xs leading-relaxed text-gold", esperando)}>
+            Os {DIAS_DO_PLANO} dias do plano terminaram. Até a nutricionista passar o próximo, ficam
+            aqui as refeições das semanas 2 e 3.
+          </p>
+        )}
+
+        {/* Na semana líquida não há prato para pôr em ordem; o que importa é o
+            aviso que veio com o plano. */}
+        {situacao?.fase === "liquida" ? (
+          <p className={cn("flex items-start gap-2 rounded-xl2 bg-danger-soft px-3.5 py-2.5 text-xs leading-relaxed text-danger", esperando)}>
+            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{ALERTA_DO_PLANO}</span>
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl2 bg-brand-soft/60 px-3.5 py-2.5 text-[0.6875rem] font-semibold text-brand">
+            {ORDEM_CONSUMO.map((o, i) => (
+              <span key={o.o} className="flex items-center gap-1.5">
+                {i > 0 && <span className="text-brand/40">→</span>}
+                <span>{o.o}</span>
+              </span>
+            ))}
+          </div>
+        )}
 
         {ids.map((id) => {
           const checked = hydrated && checks[id] === true;
@@ -275,7 +307,8 @@ export function MealChecklist() {
           );
 
           // Dia de antes do plano (ou o "jantar", que só existe nele): só a marca.
-          if (!planoNovo || id === "jantar") {
+          const refeicao = plano.find((r) => r.id === id);
+          if (!planoNovo || id === "jantar" || !refeicao) {
             return (
               <div key={id} className={caixa}>
                 <div className="flex items-center gap-3 p-3.5">
@@ -294,15 +327,18 @@ export function MealChecklist() {
             );
           }
 
-          const refeicao = refeicaoDoPlano(id);
+          // Com uma opção só, não há o que escolher: ela já é a da refeição.
+          const temEscolha = refeicao.opcoes.length > 1;
           const escolhida = opcoes[id] ?? null;
-          const opcaoEscolhida = escolhida ? refeicao.opcoes[escolhida - 1] : null;
+          const opcaoEscolhida = temEscolha
+            ? (refeicao.opcoes.find((o) => o.numero === escolhida) ?? null)
+            : refeicao.opcoes[0];
           const isOpen = open === id;
           // Aberta: a opção escolhida ou, sem escolha, as duas para comparar.
           const visiveis = opcaoEscolhida ? [opcaoEscolhida] : refeicao.opcoes;
           return (
             <div key={id} className={caixa}>
-              <div className="flex items-center gap-3 px-3.5 pt-3.5 pb-2">
+              <div className={cn("flex items-center gap-3 px-3.5 pt-3.5", temEscolha ? "pb-2" : "pb-3.5")}>
                 <Checkbox
                   checked={checked}
                   onCheckedChange={() => handleToggle(id)}
@@ -319,7 +355,7 @@ export function MealChecklist() {
                       <span className={cn("tabular", esperando)}>{horarios[id]}</span>
                       {" · "}
                       {opcaoEscolhida
-                        ? `${opcaoEscolhida.nome} · ~${opcaoEscolhida.proteina} g de proteína (estimativa)`
+                        ? juntarUnidades(`${opcaoEscolhida.nome} · ~${opcaoEscolhida.proteina} g de proteína (estimativa)`)
                         : "escolha a opção 1 ou a 2"}
                     </p>
                   </div>
@@ -330,32 +366,34 @@ export function MealChecklist() {
               </div>
 
               {/* Alinhados com o nome: 14 px de respiro + 24 px do checkbox + 12 px. */}
-              <div className="flex flex-wrap gap-2 pr-3.5 pb-3.5 pl-12.5">
-                {refeicao.opcoes.map((o) => {
-                  const ativa = escolhida === o.numero;
-                  return (
-                    <button
-                      key={o.id}
-                      type="button"
-                      // Antes de o dia carregar não dá para saber se o toque
-                      // escolhe ou desfaz a escolha.
-                      disabled={!hydrated}
-                      onClick={() => escolherOpcao(id, o.numero)}
-                      aria-pressed={ativa}
-                      aria-label={`${REFEICOES_META[id].nome}: opção ${o.numero}, ${o.nome}`}
-                      // 36 px de altura: é o toque mais usado da tela inicial.
-                      className={cn(
-                        "inline-flex h-9 items-center rounded-full border px-3.5 text-xs font-semibold transition disabled:opacity-50",
-                        ativa
-                          ? "border-clay bg-clay text-bone"
-                          : "border-line bg-surface text-ink-soft hover:border-clay/40 hover:text-ink",
-                      )}
-                    >
-                      Opção {o.numero}
-                    </button>
-                  );
-                })}
-              </div>
+              {temEscolha && (
+                <div className="flex flex-wrap gap-2 pr-3.5 pb-3.5 pl-12.5">
+                  {refeicao.opcoes.map((o) => {
+                    const ativa = escolhida === o.numero;
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        // Antes de o dia carregar não dá para saber se o toque
+                        // escolhe ou desfaz a escolha.
+                        disabled={!hydrated}
+                        onClick={() => escolherOpcao(id, o.numero)}
+                        aria-pressed={ativa}
+                        aria-label={`${REFEICOES_META[id].nome}: opção ${o.numero}, ${o.nome}`}
+                        // 36 px de altura: é o toque mais usado da tela inicial.
+                        className={cn(
+                          "inline-flex h-9 items-center rounded-full border px-3.5 text-xs font-semibold transition disabled:opacity-50",
+                          ativa
+                            ? "border-clay bg-clay text-bone"
+                            : "border-line bg-surface text-ink-soft hover:border-clay/40 hover:text-ink",
+                        )}
+                      >
+                        Opção {o.numero}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {erro}
 
@@ -365,7 +403,8 @@ export function MealChecklist() {
                     <div key={o.id} className="space-y-1.5">
                       <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
                         <span className="font-bold text-ink">
-                          Opção {o.numero} · {o.nome}
+                          {temEscolha && `Opção ${o.numero} · `}
+                          {o.nome}
                         </span>
                         <span className="text-ink-muted tabular">
                           ~{o.proteina} g de proteína (estimativa)

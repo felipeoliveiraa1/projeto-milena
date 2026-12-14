@@ -18,6 +18,7 @@ import {
   Smartphone,
   Timer,
   Trash2,
+  Utensils,
 } from "lucide-react";
 import {
   Card,
@@ -48,16 +49,18 @@ import {
   dataCurtaDe,
   descreverHorarioPadrao,
   EXAMES_ANTES_DA_CIRURGIA_DIAS,
+  HORA_DA_FRASE,
   horarioDoSuplemento,
   horarioFoiEditado,
   horarioPadraoDoSuplemento,
-  inicioDaPausa,
   inicioDosExames,
   pausadoPorVoce,
   planoDeAgua,
   suplementoEmPausa,
 } from "@/lib/lembretes";
+import { FASES, FASES_ORDEM } from "@/data/meals";
 import { NOMES_DIAS, SUPPLEMENTS, ehSemanal, type Supplement } from "@/data/supplements";
+import { datasDaFase } from "@/lib/plano";
 import { emailDaSessao, sair, useSessao } from "@/lib/auth";
 import { hojeKey } from "@/lib/date";
 import { useAgoraVivo } from "@/lib/now";
@@ -65,8 +68,8 @@ import { ResetCard } from "@/components/reset-card";
 import { LembretesPush } from "@/components/lembretes-push";
 import { cn } from "@/lib/utils";
 
-// Os itens que param antes da cirurgia — para mostrar quando a pausa começa.
-const COM_PAUSA = SUPPLEMENTS.filter((s) => s.pausaAntesDaCirurgiaDias);
+/** Como cada tipo de lembrete aparece na agenda de hoje. */
+const NOME_DO_TIPO = { remedio: "Remédios", agua: "Água", frase: "Mensagem do dia" } as const;
 
 export default function AjustesPage() {
   const { prefs, origem, carregando, salvar, restaurar } = usePreferencias();
@@ -93,7 +96,14 @@ export default function AjustesPage() {
   const contagem = atual.contagem;
   const dataOk = contagem.data === null || ehDataValida(contagem.data);
   const horariosOk = Object.values(atual.horariosRemedios).every(ehHoraRemedioValida);
-  const tudoOk = janelaOk && aguaOk && acordarOk && dormirOk && dataOk && horariosOk;
+  const planoOk = ehDataValida(atual.planoInicio);
+  const tudoOk =
+    janelaOk && aguaOk && acordarOk && dormirOk && dataOk && horariosOk && planoOk;
+  const tipoLigado = {
+    remedio: atual.lembretesRemedios,
+    agua: atual.lembretesAgua,
+    frase: atual.lembretesFrase,
+  };
 
   // Os remédios na ordem da hora salva, e não na do rascunho: mudando a hora
   // de um, a linha não pula de lugar (nem fecha o seletor) no meio da escolha.
@@ -115,12 +125,7 @@ export default function AjustesPage() {
   const hoje = agora ? hojeKey(agora) : null;
   const agenda = hoje && tudoOk ? agendaDoDia(atual, hoje, { todos: true }) : null;
 
-  const inicioPausa =
-    contagem.cirurgia && dataOk && contagem.data
-      ? COM_PAUSA.map((s) => inicioDaPausa(atual, s)).find((d) => d !== null) ?? null
-      : null;
   const inicioExames = contagem.cirurgia && dataOk ? inicioDosExames(atual) : null;
-  const nomesEmPausa = COM_PAUSA.map((s) => s.curto);
 
   function editarContagem(patch: Partial<Preferencias["contagem"]>) {
     editar({ contagem: { ...contagem, ...patch } });
@@ -382,13 +387,13 @@ export default function AjustesPage() {
                   key={s.id}
                   s={s}
                   prefs={atual}
-                  // Em pausa pela data da cirurgia ou pausado por ela na
-                  // Farmácia (o psyllium): continua aqui e editável, para a
-                  // hora já estar certa quando voltar. A pausa dela não
+                  // Em pausa depois do último dia (o Mounjaro) ou pausado por
+                  // ela na Farmácia (o psyllium): continua aqui e editável,
+                  // para a hora já estar certa quando voltar. A pausa dela não
                   // depende do dia, então aparece mesmo antes do relógio.
                   emPausa={
                     pausadoPorVoce(s, atual) ||
-                    (hoje !== null && dataOk && suplementoEmPausa(s, atual, hoje))
+                    (hoje !== null && suplementoEmPausa(s, atual, hoje))
                   }
                   desativado={carregando}
                   onMudar={(hora) =>
@@ -462,6 +467,55 @@ export default function AjustesPage() {
           </CardContent>
         </Card>
 
+        {/* Plano alimentar ---------------------------------------------------- */}
+        <Card id="plano" className="scroll-mt-24">
+          <CardHeader>
+            <Eyebrow className="text-clay">Dieta</Eyebrow>
+            <CardTitle className="mt-1.5 flex items-center gap-2">
+              <Utensils className="h-4.5 w-4.5 text-clay" /> Plano de 20 dias
+            </CardTitle>
+            <CardDescription>
+              O dia em que você começou (ou vai começar) a semana líquida. As refeições da tela
+              inicial, a Dieta e a Lista seguem esta data.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <GrupoCampos>
+              <LinhaCampo rotulo="Dia 1">
+                <Input
+                  disabled={carregando}
+                  type="date"
+                  value={atual.planoInicio}
+                  onChange={(e) => editar({ planoInicio: e.target.value })}
+                  className={cn(CAMPO_NA_LINHA, "w-44")}
+                />
+              </LinhaCampo>
+            </GrupoCampos>
+            {planoOk ? (
+              <p className="text-xs text-ink-muted tabular">
+                {FASES_ORDEM.map((id, i) => {
+                  const { de, ate } = datasDaFase(id, atual.planoInicio);
+                  return (
+                    <span key={id}>
+                      {i > 0 && " · "}
+                      <span className="whitespace-nowrap">
+                        {FASES[id].nome}:{" "}
+                        <strong className="text-ink-soft">
+                          {dataCurtaDe(de)} a {dataCurtaDe(ate)}
+                        </strong>
+                      </span>
+                    </span>
+                  );
+                })}
+              </p>
+            ) : (
+              <p className="rounded-xl2 bg-danger-soft px-3.5 py-2.5 text-xs leading-relaxed text-danger">
+                Escolha o dia em que o plano começa.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Lembretes no celular --------------------------------------------- */}
         <Card>
           <CardHeader>
@@ -470,9 +524,9 @@ export default function AjustesPage() {
               <BellRing className="h-4.5 w-4.5 text-clay" /> Lembretes no celular
             </CardTitle>
             <CardDescription>
-              Um aviso na hora de cada remédio e de cada copo de água. Ligar e
-              desligar cada tipo vale para todos os aparelhos ativados, depois de
-              salvar.
+              Um aviso na hora de cada remédio e de cada copo de água, e uma
+              mensagem por dia. Ligar e desligar cada tipo vale para todos os aparelhos
+              ativados, depois de salvar.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -491,6 +545,13 @@ export default function AjustesPage() {
                 titulo="Água"
                 detalhe={`Um aviso por copo, das ${atual.aguaInicio} às ${atual.aguaFim}.`}
               />
+              <Opcao
+                marcado={atual.lembretesFrase}
+                desativado={carregando}
+                onMudar={(v) => editar({ lembretesFrase: v })}
+                titulo="Mensagem do dia"
+                detalhe={`Uma cobrança por dia, sem rodeio, sempre às ${HORA_DA_FRASE}, até a cirurgia.`}
+              />
             </div>
 
             <div className="space-y-2">
@@ -503,8 +564,7 @@ export default function AjustesPage() {
                 <p className="text-xs font-semibold text-ink-soft">Os lembretes de hoje</p>
                 <ul className="divide-y divide-line/70 rounded-xl2 border border-line">
                   {agenda.map((l) => {
-                    const ligado =
-                      l.tipo === "remedio" ? atual.lembretesRemedios : atual.lembretesAgua;
+                    const ligado = tipoLigado[l.tipo];
                     const linhas = l.corpo.split("\n");
                     return (
                       <li
@@ -517,7 +577,7 @@ export default function AjustesPage() {
                         <span className="w-10 shrink-0 font-bold text-ink tabular">{l.hora}</span>
                         <span className="min-w-0 flex-1 text-ink-muted">
                           <strong className="font-semibold text-ink-soft">
-                            {l.tipo === "remedio" ? "Remédios" : "Água"}
+                            {NOME_DO_TIPO[l.tipo]}
                           </strong>{" "}
                           · {linhas[0]}
                           {linhas.length > 1 && (
@@ -590,22 +650,13 @@ export default function AjustesPage() {
               desativado={carregando}
               onMudar={(v) => editarContagem({ cirurgia: v })}
               titulo="É a data da cirurgia"
-              detalhe="Liga as pausas de 30 dias antes — ômega-3 e curcumina, pela nutricionista; testosterona e Mounjaro, pela orientação da cirurgia — e o aviso dos exames 45 dias antes."
+              detalhe="Liga o aviso dos exames, 45 dias antes, e põe na mensagem do dia quantos dias faltam."
             />
-            {inicioPausa && (
-              <div className="space-y-1.5 rounded-xl2 bg-gold-soft px-3.5 py-2.5 text-xs leading-relaxed text-gold">
-                {inicioExames && (
-                  <p>
-                    Exames pré-operatórios a partir de {dataCurtaDe(inicioExames)},{" "}
-                    {EXAMES_ANTES_DA_CIRURGIA_DIAS} dias antes.
-                  </p>
-                )}
-                <p>
-                  {nomesEmPausa.slice(0, -1).join(", ")} e {nomesEmPausa[nomesEmPausa.length - 1]}{" "}
-                  param a partir de {dataCurtaDe(inicioPausa)} e só voltam quando o médico liberar —
-                  aí é só desmarcar a cirurgia aqui ou tirar a data.
-                </p>
-              </div>
+            {inicioExames && (
+              <p className="rounded-xl2 bg-gold-soft px-3.5 py-2.5 text-xs leading-relaxed text-gold">
+                Exames pré-operatórios a partir de {dataCurtaDe(inicioExames)},{" "}
+                {EXAMES_ANTES_DA_CIRURGIA_DIAS} dias antes.
+              </p>
             )}
 
             {contagem.data && (

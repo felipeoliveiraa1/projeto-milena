@@ -24,10 +24,11 @@ import {
   Eyebrow,
 } from "@/components/ui/card";
 import { CheckRow } from "@/components/check-row";
+import { SeletorFase, useFaseNaTela } from "@/components/seletor-fase";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { REFEICOES_META, REFEICOES_ORDEM, refeicaoDoPlano, type RefeicaoPlanoId } from "@/data/meals";
+import { FASES, REFEICOES_META, type FaseId, type RefeicaoPlanoId } from "@/data/meals";
 import {
   CHAVE_DIAS_LISTA,
   DIAS_PADRAO,
@@ -114,14 +115,17 @@ function useDiasDaLista(): DiasDaOpcao1 {
 
 const diasTexto = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 
-/** A divisão numa linha, para o cabeçalho da mensagem do WhatsApp. */
-function resumoDaDivisao(dias: DiasDaOpcao1): string {
-  const valores = REFEICOES_ORDEM.map((id) => dias[id]);
-  if (valores.every((n) => n === valores[0])) {
-    return `opção 1 em ${diasTexto(valores[0])}, opção 2 em ${diasTexto(7 - valores[0])}`;
-  }
-  const curto: Record<RefeicaoPlanoId, string> = { cafe: "café", almoco: "almoço", lanche: "lanche" };
-  return `opção 1 — ${REFEICOES_ORDEM.map((id) => `${curto[id]} ${diasTexto(dias[id])}`).join(", ")}`;
+/** As refeições da fase em que ela escolhe entre duas opções (o lanche das semanas 2 e 3). */
+const comEscolha = (fase: FaseId) => FASES[fase].refeicoes.filter((r) => r.opcoes.length > 1);
+
+/** A semana numa linha, para o cabeçalho da mensagem do WhatsApp. */
+function resumoDaSemana(fase: FaseId, dias: DiasDaOpcao1): string {
+  const divisao = comEscolha(fase).map((r) => {
+    const [o1, o2] = r.opcoes;
+    const n = dias[r.id];
+    return `${r.nome.toLowerCase()}: ${o1.nome} em ${diasTexto(n)}, ${o2.nome.toLowerCase()} em ${diasTexto(7 - n)}`;
+  });
+  return [`${FASES[fase].quando} (${FASES[fase].nome.toLowerCase()})`, ...divisao].join(" · ");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -133,6 +137,9 @@ export default function ListaPage() {
   const [hydrated, setHydrated] = useState(false);
   const [copied, setCopied] = useState(false);
   const dias = useDiasDaLista();
+  const faseNaTela = useFaseNaTela();
+  const { fase } = faseNaTela;
+  const refeicoesComEscolha = comEscolha(fase);
 
   useEffect(() => {
     getShoppingState().then((s) => {
@@ -141,8 +148,8 @@ export default function ListaPage() {
     });
   }, []);
 
-  /** A compra da semana: o que a divisão escolhida usa + os essenciais de despensa. */
-  const grouped = useMemo(() => listaDaSemana(dias), [dias]);
+  /** A compra de uma semana da fase na tela + os essenciais de despensa. */
+  const grouped = useMemo(() => listaDaSemana(fase, dias), [fase, dias]);
 
   const totalIngredientes = grouped.reduce((s, g) => s + g.itens.length, 0);
   const comprados = grouped.reduce(
@@ -162,8 +169,8 @@ export default function ListaPage() {
 
   function buildShareText(): string {
     const lines: string[] = ["🛒 *Lista de compras da semana*"];
-    // Quem for ao mercado sabe de que divisão é a compra.
-    lines.push(`_Plano da nutricionista · ${resumoDaDivisao(dias)}_`);
+    // Quem for ao mercado sabe de que semana é a compra.
+    lines.push(`_Plano de 20 dias · ${resumoDaSemana(fase, dias)}_`);
     lines.push("");
     let total = 0;
     for (const g of grouped) {
@@ -211,9 +218,9 @@ export default function ListaPage() {
         <Eyebrow className="text-brand">Mercado e cozinha</Eyebrow>
         <h2 className="font-display mt-2 text-4xl leading-none text-ink">Lista e preparo</h2>
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-          A lista sai do plano da nutricionista: escolha em quantos dias da semana vai comer a
-          opção 1 de cada refeição, e as quantidades se ajustam. O preparo diz o que congelar, o
-          que só refrigerar e o que fazer na hora.
+          A lista sai do plano de 20 dias da nutricionista: escolha a fase, e as quantidades são
+          as de uma semana dela. O preparo diz o que congelar, o que só refrigerar e o que fazer
+          na hora.
         </p>
       </header>
 
@@ -229,71 +236,74 @@ export default function ListaPage() {
 
         {/* ---------------------------------------------------------------- */}
         <TabsContent value="compras" className="space-y-5">
-          <Card>
-            <CardHeader>
-              <Eyebrow className="flex items-center gap-1.5 text-clay">
-                <CalendarDays className="h-3 w-3" /> A semana
-              </Eyebrow>
-              <CardTitle className="mt-1.5">Dias de cada opção</CardTitle>
-              <CardDescription>
-                Os dias que não são da opção 1 ficam com a opção 2. Fica guardado neste aparelho.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {REFEICOES_ORDEM.map((id) => {
-                const n = dias[id];
-                const [o1, o2] = refeicaoDoPlano(id).opcoes;
-                const nome = REFEICOES_META[id].nome;
-                return (
-                  // O nome divide a linha só com o − e o +; a divisão e os pratos
-                  // vêm embaixo, na largura toda — em 320 px eles quebravam em
-                  // três linhas e o nome do prato sumia nas reticências.
-                  <div key={id} className="rounded-xl2 border border-line bg-bone/50 p-3.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="min-w-0 text-sm font-bold text-ink">{nome}</p>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          className="h-10 w-10"
-                          disabled={n <= 0}
-                          onClick={() => mudarDias(id, n - 1)}
-                          aria-label={`${nome}: um dia a menos da opção 1`}
-                        >
-                          <Minus className="h-4 w-4" />
-                        </Button>
-                        <span
-                          className="w-5 text-center text-sm font-bold text-ink tabular"
-                          aria-hidden
-                        >
-                          {n}
-                        </span>
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          className="h-10 w-10"
-                          disabled={n >= 7}
-                          onClick={() => mudarDias(id, n + 1)}
-                          aria-label={`${nome}: um dia a mais da opção 1`}
-                        >
-                          <Plus className="h-4 w-4" />
-                        </Button>
+          <SeletorFase {...faseNaTela} />
+
+          {refeicoesComEscolha.length > 0 && (
+            <Card>
+              <CardHeader>
+                <Eyebrow className="flex items-center gap-1.5 text-clay">
+                  <CalendarDays className="h-3 w-3" /> A semana
+                </Eyebrow>
+                <CardTitle className="mt-1.5">Dias de cada opção</CardTitle>
+                <CardDescription>
+                  Os dias que não são da opção 1 ficam com a opção 2. Fica guardado neste aparelho.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {refeicoesComEscolha.map(({ id, opcoes: [o1, o2] }) => {
+                  const n = dias[id];
+                  const nome = REFEICOES_META[id].nome;
+                  return (
+                    // O nome divide a linha só com o − e o +; a divisão e os pratos
+                    // vêm embaixo, na largura toda — em 320 px eles quebravam em
+                    // três linhas e o nome do prato sumia nas reticências.
+                    <div key={id} className="rounded-xl2 border border-line bg-bone/50 p-3.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="min-w-0 text-sm font-bold text-ink">{nome}</p>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="h-10 w-10"
+                            disabled={n <= 0}
+                            onClick={() => mudarDias(id, n - 1)}
+                            aria-label={`${nome}: um dia a menos da opção 1`}
+                          >
+                            <Minus className="h-4 w-4" />
+                          </Button>
+                          <span
+                            className="w-5 text-center text-sm font-bold text-ink tabular"
+                            aria-hidden
+                          >
+                            {n}
+                          </span>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="h-10 w-10"
+                            disabled={n >= 7}
+                            onClick={() => mudarDias(id, n + 1)}
+                            aria-label={`${nome}: um dia a mais da opção 1`}
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
+                      {/* Anunciado a cada toque no − e no +: o número sozinho não diz nada. */}
+                      <p className="mt-1.5 text-xs text-ink-muted tabular" aria-live="polite">
+                        <span className="whitespace-nowrap">Opção 1: {diasTexto(n)}</span>
+                        {" · "}
+                        <span className="whitespace-nowrap">Opção 2: {diasTexto(7 - n)}</span>
+                      </p>
+                      <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-ink-muted">
+                        {o1.nome} · {o2.nome}
+                      </p>
                     </div>
-                    {/* Anunciado a cada toque no − e no +: o número sozinho não diz nada. */}
-                    <p className="mt-1.5 text-xs text-ink-muted tabular" aria-live="polite">
-                      <span className="whitespace-nowrap">Opção 1: {diasTexto(n)}</span>
-                      {" · "}
-                      <span className="whitespace-nowrap">Opção 2: {diasTexto(7 - n)}</span>
-                    </p>
-                    <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-ink-muted">
-                      {o1.nome} · {o2.nome}
-                    </p>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
 
           {!hydrated ? (
             <p className="text-sm text-ink-muted">Carregando...</p>
@@ -415,31 +425,24 @@ export default function ListaPage() {
               <Eyebrow className="text-ink-soft">Na hora de comprar</Eyebrow>
               <ul className="space-y-1.5 text-xs leading-relaxed text-ink-soft">
                 <li>
-                  Queijo <strong>branco sem lactose</strong>: compare proteína, gordura saturada e
-                  sódio na tabela.
+                  Frango ou carne <strong>magra</strong>, sem pele e sem gordura aparente: 200 g por
+                  porção, e encolhe no preparo.
                 </li>
                 <li>
-                  Whey: <strong>isolado e sem lactose</strong>, 25–30 g por dose. Olhe quanto ainda
-                  tem no pote antes de comprar outro.
+                  Abacaxi e couve: compre metade agora e metade no meio da semana — ou congele em
+                  kits para o suco (veja a aba Preparo).
                 </li>
                 <li>
-                  Bebida vegetal: <strong>sem açúcar</strong> escrito na embalagem.
+                  Água de coco: <strong>sem açúcar</strong> na lista de ingredientes.
                 </li>
                 <li>
-                  Kefir ou iogurte natural <strong>sem lactose</strong>: sem açúcar na lista de
-                  ingredientes.
+                  Psyllium: só a <strong>casca em pó</strong>, sem açúcar e sem sabor.
                 </li>
                 <li>
-                  Linhaça: compre <strong>moída</strong> — inteira, ela passa direto. Depois de
-                  aberta, na geladeira, em pote fechado.
+                  Folhas: firmes e de verde vivo, sem partes amarelas ou murchas.
                 </li>
                 <li>
-                  Pasta de amendoim: <strong>só amendoim</strong> na lista de ingredientes.
-                </li>
-                <li>Amêndoas ou castanhas-do-pará: 5 por lanche — um pacote dura bastante.</li>
-                <li>
-                  Folhas: firmes e de verde vivo, sem partes amarelas ou murchas. Duram poucos dias:
-                  compre metade agora e metade no meio da semana.
+                  Fora da compra: refrigerantes, embutidos, doces e ultraprocessados.
                 </li>
                 <li>Feira e sacolão antes do supermercado, como o Dr. Henry pede.</li>
                 {/* Fica fora da lista da semana de propósito: não é comida do

@@ -145,18 +145,19 @@ export function usePreferencias() {
 
   // "Padrão" volta as metas e horários de fábrica — os dos remédios também, que
   // voltam a ser os calculados pelo app —, mas não apaga a data da contagem:
-  // ela é da vida dela, não um ajuste. O mesmo vale para o que ela pausou ou
-  // retomou na Farmácia: voltar os ajustes não pode pausar de novo, calado, o
+  // ela é da vida dela, não um ajuste. O mesmo vale para o dia em que ela
+  // começou o plano alimentar e para o que ela pausou ou retomou na Farmácia: voltar os ajustes não pode pausar de novo, calado, o
   // psyllium que ela voltou a tomar.
   const restaurar = useCallback(async () => {
     const padrao = {
       ...clonarPadrao(),
       contagem: { ...prefs.contagem },
+      planoInicio: prefs.planoInicio,
       remediosPausados: [...prefs.remediosPausados],
     };
     setPrefs(padrao);
     setOrigem(await salvarPreferencias(padrao));
-  }, [prefs.contagem, prefs.remediosPausados]);
+  }, [prefs.contagem, prefs.planoInicio, prefs.remediosPausados]);
 
   return { prefs, origem, carregando, salvar, restaurar };
 }

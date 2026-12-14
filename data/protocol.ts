@@ -244,7 +244,7 @@ export const ROTINA_PADRAO: RotinaBloco[] = [
  * iguais quebram a lista.
  */
 export const SEGURANCA = [
-  "Nenhum remédio é suspenso, trocado de dia ou ajustado sem quem receitou (o médico ou a nutricionista) — Mounjaro, testosterona e fórmula inclusive.",
+  "Nenhum remédio é suspenso, trocado de dia ou ajustado sem quem receitou (o médico ou a nutricionista) — Mounjaro e fórmula inclusive.",
   // Tremor e suor frio são sinais de açúcar baixo, e a regra é açúcar rápido e
   // sozinho (ADA e SBD): proteína e fibra atrasam a subida — e o Mounjaro já
   // deixa o estômago mais lento. Confusão ou desmaio é 192: quem está assim
@@ -252,7 +252,6 @@ export const SEGURANCA = [
   // (JEJUM.socorro, em data/alimentacao.ts): mudou um, mude o outro.
   "Jejum não é para passar mal. Tremor, suor frio, fraqueza ou tontura podem ser açúcar baixo: 15 g de açúcar rápido e sozinho — 1 colher de sopa de açúcar na água ou 150 ml de suco ou refrigerante comum —, espere 15 minutos e, se não passar, repita uma vez. Passou: um lanche com proteína. Não passou: atendimento. Confusão ou desmaio: 192 (SAMU). E avise o médico.",
   "Mounjaro: dor forte na barriga que não passa (às vezes indo para as costas), vômito que não para ou sinais de desidratação — procure atendimento.",
-  "Testosterona na pele: lave as mãos depois de passar e deixe o local coberto pela roupa. O bebê não pode encostar na pele onde foi aplicada.",
   // Quando parar o treino e procurar ajuda: o texto mora em data/alarmes.ts.
   // Em 12/10 saiu daqui a regra antiga de dor no peito ("procure atendimento"),
   // para o mesmo sinal ter uma ordem só: 192.
@@ -266,5 +265,5 @@ export const SEGURANCA = [
   // Ajustes de 12/10. É o que toda consulta antes de anestesia pergunta; com
   // tudo na mão antes de marcar, o cirurgião e o anestesista planejam o
   // preparo, e o médico que receitou decide sobre cada remédio a tempo.
-  "Antes de marcar a cirurgia plástica (ou qualquer anestesia), leve ao cirurgião e ao anestesista a lista de todos os remédios — Mounjaro e testosterona inclusive — e todos os seus exames, também os que não estão no app. Conte se você ou alguém da família de sangue já teve trombose ou embolia. Para a cirurgia, a orientação é: exames pré-operatórios a partir de 45 dias antes; testosterona e Mounjaro — e o ômega-3 e a curcumina — param 30 dias antes e só voltam quando o médico liberar. Com a data da cirurgia em Ajustes, o app avisa cada etapa.",
+  "Antes de marcar a cirurgia plástica (ou qualquer anestesia), leve ao cirurgião e ao anestesista a lista de todos os remédios — os que você parou há pouco também, como o Mounjaro e a testosterona — e todos os seus exames, também os que não estão no app. Conte se você ou alguém da família de sangue já teve trombose ou embolia. Para a cirurgia, a orientação é: exames pré-operatórios a partir de 45 dias antes, e o Mounjaro parado há pelo menos 30 dias — a última aplicação está marcada para 18/12, e ele só volta quando o médico liberar. Com a data da cirurgia em Ajustes, o app avisa a hora dos exames.",
 ];

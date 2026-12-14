@@ -16,7 +16,7 @@ export function MedicalDisclaimer() {
       </div>
       <p className="rounded-xl2 bg-danger-soft p-3.5 text-danger">
         <strong>Nenhum medicamento é suspenso ou ajustado sem o médico que receitou</strong> —
-        Mounjaro, testosterona e fórmula inclusive, mesmo que o peso, a pressão ou a glicemia melhorem.
+        Mounjaro e fórmula inclusive, mesmo que o peso, a pressão ou a glicemia melhorem.
       </p>
     </div>
   );

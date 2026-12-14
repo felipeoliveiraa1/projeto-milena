@@ -4,8 +4,10 @@ import Link from "next/link";
 import {
   AlertTriangle,
   Ban,
+  CalendarDays,
   CheckCircle2,
   ClipboardList,
+  CookingPot,
   Droplet,
   Egg,
   GitCompareArrows,
@@ -22,9 +24,12 @@ import {
   Utensils,
 } from "lucide-react";
 import {
+  ALERTA_DO_PLANO,
+  DIAS_DO_PLANO,
+  FASES,
   OBSERVACOES_NUTRI,
   ORIENTACOES_MEDICO,
-  PLANO_ALIMENTAR,
+  RECEITAS,
   type OpcaoRefeicao,
 } from "@/data/meals";
 import {
@@ -50,13 +55,15 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { JejumCard } from "@/components/jejum-card";
+import { SeletorFase, useFaseNaTela } from "@/components/seletor-fase";
 import { horariosDaJanela, useJanela } from "@/lib/jejum";
 import { usePreferencias } from "@/lib/settings";
 import { formatarAgua } from "@/lib/score";
 import { cn, juntarUnidades } from "@/lib/utils";
 
 const BADGE_MUDANCA: Record<Mudanca["tipo"], { texto: string; classe: string }> = {
-  // Terracota, a cor da nutrição: o plano da nutricionista é o que vale agora.
+  // Terracota, a cor da nutrição: cheia no plano que vale agora, clara no de antes.
+  plano20: { texto: "Plano de 20 dias", classe: "bg-clay text-bone" },
   plano: { texto: "Plano de 18/10", classe: "bg-clay-soft text-clay-deep" },
   ajuste: { texto: "Ajuste de 12/10", classe: "bg-brand-soft text-brand" },
   seguranca: { texto: "Segurança", classe: "bg-danger-soft text-danger" },
@@ -73,7 +80,8 @@ const ICONE_META: Record<Meta["id"], typeof Egg> = {
 const ATALHOS = [
   { href: "#metas", texto: "Metas" },
   { href: "#jejum", texto: "Jejum" },
-  { href: "#plano", texto: "Plano alimentar" },
+  { href: "#plano", texto: "Plano de 20 dias" },
+  { href: "#receitas", texto: "Receitas" },
   { href: "#observacoes", texto: "Observações" },
   { href: "#chas", texto: "Chás" },
   { href: "#evitar", texto: "O que evitar" },
@@ -90,6 +98,8 @@ export default function DietaPage() {
   const { janela, carregando } = useJanela();
   const horarios = horariosDaJanela(janela);
   const { prefs, carregando: carregandoPrefs } = usePreferencias();
+  const faseNaTela = useFaseNaTela();
+  const { situacao } = faseNaTela;
   // Enquanto as preferências carregam, a janela e a água ainda são as de
   // fábrica: o lugar fica guardado, mas o valor só aparece quando chega o dela.
   const esperandoJanela = carregando && "invisible";
@@ -107,8 +117,8 @@ export default function DietaPage() {
           Plano da nutricionista
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-          Três refeições — a última é o lanche da tarde, até as 17h–18h. Em cada uma, escolha a
-          opção 1 ou a 2.
+          São {DIAS_DO_PLANO} dias em duas fases: a semana 1 é líquida; as semanas 2 e 3 têm
+          refeições sólidas. Três refeições por dia, a última até as 17h.
         </p>
         <nav aria-label="Nesta página" className="no-scrollbar -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
           {ATALHOS.map((a) => (
@@ -191,17 +201,36 @@ export default function DietaPage() {
       {/* Plano alimentar ------------------------------------------------------ */}
       <section id="plano" className="scroll-mt-24 space-y-3">
         <div className="px-1">
-          <Eyebrow className="text-clay">Prescrito em 18/10</Eyebrow>
-          <h3 className="font-display mt-1.5 text-2xl leading-none text-ink">Plano alimentar</h3>
+          <Eyebrow className="text-clay">
+            {situacao && !situacao.terminou
+              ? `Dia ${situacao.dia} de ${DIAS_DO_PLANO}`
+              : "Plano alimentar"}
+          </Eyebrow>
+          <h3 className="font-display mt-1.5 text-2xl leading-none text-ink">
+            Plano de {DIAS_DO_PLANO} dias
+          </h3>
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-            A proteína de cada opção é estimativa do app, feita com tabelas de alimentos comuns. A
-            meta da nutricionista: 1,6–1,9 g por kg do peso ideal. Na tela inicial, você marca qual
-            opção comeu.
+            A proteína de cada refeição é estimativa do app, feita com tabelas de alimentos comuns.
+            A hora ao lado do nome é a da sua janela; a do plano vem embaixo.
           </p>
         </div>
 
-        {PLANO_ALIMENTAR.map((refeicao) => (
-          <Card key={refeicao.id}>
+        <SeletorFase {...faseNaTela} />
+
+        {situacao?.terminou && (
+          <p className="rounded-xl2 bg-gold-soft p-3.5 text-xs leading-relaxed text-gold">
+            Os {DIAS_DO_PLANO} dias terminaram. Até a nutricionista passar o próximo plano, o app
+            continua nas refeições das semanas 2 e 3.
+          </p>
+        )}
+
+        <p className="flex items-start gap-2.5 rounded-xl2 border border-danger/25 bg-danger-soft/60 p-4 text-xs leading-relaxed font-semibold text-danger">
+          <ShieldAlert className="mt-px h-4 w-4 shrink-0" />
+          <span>{ALERTA_DO_PLANO}</span>
+        </p>
+
+        {FASES[faseNaTela.fase].refeicoes.map((refeicao) => (
+          <Card key={`${faseNaTela.fase}-${refeicao.id}`}>
             <CardHeader>
               <div className="flex items-baseline justify-between gap-3">
                 <CardTitle>{refeicao.nome}</CardTitle>
@@ -211,24 +240,68 @@ export default function DietaPage() {
                   {horarios[refeicao.id]}
                 </span>
               </div>
-              {refeicao.nota && <CardDescription>{refeicao.nota}</CardDescription>}
+              {refeicao.horarioNoPlano && (
+                <CardDescription>No plano: {refeicao.horarioNoPlano}</CardDescription>
+              )}
             </CardHeader>
-            <CardContent>
-              <div className="grid gap-2.5 sm:grid-cols-2">
+            <CardContent className="space-y-2.5">
+              <div className={cn("grid gap-2.5", refeicao.opcoes.length > 1 && "sm:grid-cols-2")}>
                 {refeicao.opcoes.map((o) => (
-                  <OpcaoCard key={o.id} opcao={o} />
+                  <OpcaoCard key={o.id} opcao={o} numerada={refeicao.opcoes.length > 1} />
                 ))}
               </div>
+              {refeicao.nota && (
+                <p className="rounded-xl2 bg-gold-soft px-3.5 py-2.5 text-xs leading-relaxed text-gold">
+                  {refeicao.nota}
+                </p>
+              )}
             </CardContent>
           </Card>
         ))}
 
-        <Button asChild variant="outline" size="sm">
-          <Link href="/lista">
-            <ShoppingBasket className="h-3.5 w-3.5" /> Lista de compras e preparo
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/lista">
+              <ShoppingBasket className="h-3.5 w-3.5" /> Lista de compras e preparo
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/ajustes#plano">
+              <CalendarDays className="h-3.5 w-3.5" /> Mudar o dia 1
+            </Link>
+          </Button>
+        </div>
       </section>
+
+      {/* Receitas ---------------------------------------------------------------- */}
+      <Card id="receitas" className="scroll-mt-24">
+        <CardHeader>
+          <Eyebrow className="text-clay">Medidas caseiras</Eyebrow>
+          <CardTitle className="mt-1.5 flex items-center gap-2">
+            <CookingPot className="h-4.5 w-4.5 text-clay" /> Receitas
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2.5">
+          {RECEITAS.map((r) => (
+            <div key={r.id} className="rounded-xl2 border border-line bg-bone/50 p-4">
+              <p className="text-sm font-bold text-ink">{r.nome}</p>
+              <ul className="mt-2 space-y-1.5">
+                {r.itens.map((i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm leading-relaxed text-ink-soft">
+                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-clay" />
+                    {juntarUnidades(i)}
+                  </li>
+                ))}
+              </ul>
+              {r.preparo && (
+                <p className="mt-2.5 text-xs leading-relaxed text-ink-muted">
+                  {juntarUnidades(r.preparo)}
+                </p>
+              )}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
 
       {/* Observações da nutricionista ------------------------------------------ */}
       <Card id="observacoes" className="scroll-mt-24 border-clay/20 bg-clay-soft/40">
@@ -396,9 +469,9 @@ export default function DietaPage() {
             <GitCompareArrows className="h-4.5 w-4.5 text-plum" /> O que mudou e por quê
           </CardTitle>
           <CardDescription>
-            Em 29/09 veio o resumo de alimentação, em 12/10 os ajustes que você pediu e, em 18/10, o
-            plano da nutricionista. Nada foi trocado em silêncio: o que segue valendo está aqui, o
-            mais novo primeiro.
+            Em 29/09 veio o resumo de alimentação, em 12/10 os ajustes que você pediu, em 18/10 o
+            primeiro plano da nutricionista e, em dezembro, o de 20 dias. Nada foi trocado em
+            silêncio: o que segue valendo está aqui, o mais novo primeiro.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -487,15 +560,20 @@ export default function DietaPage() {
   );
 }
 
-/** Uma opção da refeição: o nome, a proteína estimada e os itens da prescrição. */
-function OpcaoCard({ opcao }: { opcao: OpcaoRefeicao }) {
+/**
+ * A refeição (ou uma das duas opções dela): o nome, a proteína estimada e os
+ * itens da prescrição. O selo "Opção 1" só quando há o que escolher.
+ */
+function OpcaoCard({ opcao, numerada }: { opcao: OpcaoRefeicao; numerada: boolean }) {
   return (
     <div className="rounded-xl2 border border-line bg-bone/50 p-4">
       {/* O selo sempre em cima do nome: ao lado, ora cabia, ora não. */}
-      <span className="inline-block rounded-full bg-clay px-2 py-0.5 text-[0.625rem] font-bold text-bone">
-        Opção {opcao.numero}
-      </span>
-      <p className="mt-1.5 text-sm font-bold text-ink">{opcao.nome}</p>
+      {numerada && (
+        <span className="mb-1.5 inline-block rounded-full bg-clay px-2 py-0.5 text-[0.625rem] font-bold text-bone">
+          Opção {opcao.numero}
+        </span>
+      )}
+      <p className="text-sm font-bold text-ink">{opcao.nome}</p>
       <p className="mt-1 text-xs text-ink-muted tabular">
         ~{opcao.proteina} g de proteína (estimativa)
       </p>

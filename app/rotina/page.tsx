@@ -34,8 +34,8 @@ import {
   FORA_DA_LISTA,
   NOMES_DIAS,
   ROTULO_STATUS,
+  SOBRE_O_WHEY,
   SUPPLEMENTS,
-  VOLTOU_NA_DIETA,
   diasAteProxima,
   entraNoDia,
   frequencia,
@@ -72,7 +72,6 @@ import {
   dataCurtaDe,
   horarioDoSuplemento,
   inicioDaPausa,
-  motivoDaPausa,
   pausadoPorVoce,
   seloDoHorario,
   suplementoEmPausa,
@@ -139,8 +138,8 @@ export default function RotinaPage() {
   const novaData = rascunhoData ?? inicio;
   const { blocos, origem, carregando, salvar, restaurar } = useRotina();
   const { data, ehHoje } = useDia();
-  // Horários dos remédios e as pausas (a da cirurgia e a que ela escolhe aqui)
-  // saem das preferências.
+  // Os horários dos remédios e a pausa que ela escolhe aqui saem das
+  // preferências.
   const { prefs, carregando: carregandoPrefs, salvar: salvarPrefs } = usePreferencias();
   /**
    * A pausa da Farmácia que está gravando, ou a que não gravou, pelo grupo
@@ -309,7 +308,7 @@ export default function RotinaPage() {
 
   /**
    * "07:40 · 20 min antes do café", "14:30 · horário seu" ou "Lembrete às
-   * 07:00" (Mounjaro, testosterona, fórmula) — ver seloDoHorario. Enquanto as
+   * 07:00" (Mounjaro, glutamina, fórmula) — ver seloDoHorario. Enquanto as
    * preferências carregam, nada: a hora seria a de fábrica.
    */
   function horarioDe(s: Supplement): string | undefined {
@@ -317,16 +316,16 @@ export default function RotinaPage() {
     return seloDoHorario(s, prefs) ?? undefined;
   }
 
-  /** Pausa antes da cirurgia, no dia na tela: a que já vale e a que vem aí. */
+  /** O item com último dia marcado: o aviso de que ele vem e, depois, a pausa. */
   function pausaDe(s: Supplement): { ativa: string } | { aviso: string } | undefined {
-    const inicio = inicioDaPausa(prefs, s);
-    if (!inicio || !s.pausaAntesDaCirurgiaDias) return undefined;
-    const quando = `${s.pausaAntesDaCirurgiaDias} dias antes da cirurgia`;
-    return suplementoEmPausa(s, prefs, data)
+    const inicio = inicioDaPausa(s);
+    if (!inicio || !s.ultimoDia) return undefined;
+    const ultimo = dataCurtaDe(s.ultimoDia);
+    return data >= inicio
       ? {
-          ativa: `Em pausa desde ${dataCurtaDe(inicio)} — ${quando}. Volta só quando o médico liberar.`,
+          ativa: `Em pausa desde ${dataCurtaDe(inicio)} — a última aplicação era em ${ultimo}. Volta só quando o médico liberar.`,
         }
-      : { aviso: `Pausa a partir de ${dataCurtaDe(inicio)} — ${quando}.` };
+      : { aviso: `Última aplicação em ${ultimo}; depois, pausa.` };
   }
 
   const ordemDaHora = (a: Supplement, b: Supplement) =>
@@ -557,15 +556,17 @@ export default function RotinaPage() {
         // O semanal só se marca no dia dele. Nos outros dias ele continua
         // aqui, com a data da próxima vez — as orientações do Mounjaro (e o
         // que fazer se esqueceu) valem a semana inteira.
-        // Em pausa — antes da cirurgia, ou pausado por ela aqui —: aparece,
-        // com o aviso, mas não se marca nem conta. O que já foi marcado antes
-        // continua no histórico.
-        const doDia = doBloco
+        // Em pausa — depois do último dia, ou pausado por ela aqui —: aparece,
+        // com o aviso, mas não se marca nem conta, seja qual for o dia da
+        // semana. O que já foi marcado antes continua no histórico.
+        const emPausa = doBloco
+          .filter((s) => suplementoEmPausa(s, prefs, data))
+          .sort(ordemDaHora);
+        const ativos = doBloco.filter((s) => !emPausa.includes(s));
+        const deHoje = ativos
           .filter((s) => entraNoDia(s, diaDaSemanaAtual))
           .sort(ordemDaHora);
-        const deHoje = doDia.filter((s) => !suplementoEmPausa(s, prefs, data));
-        const emPausa = doDia.filter((s) => suplementoEmPausa(s, prefs, data));
-        const outroDia = doBloco.filter((s) => !entraNoDia(s, diaDaSemanaAtual));
+        const outroDia = ativos.filter((s) => !entraNoDia(s, diaDaSemanaAtual));
         const feitos = dia ? deHoje.filter((s) => dia.supplements[s.id] === true).length : 0;
         const { Icone, cor } = ICONE_BLOCO_REMEDIO[bloco.id];
         return (
@@ -598,10 +599,9 @@ export default function RotinaPage() {
                       onToggle={() => alternar(s.id, toggleSupplement)}
                       horario={horarioDe(s)}
                       avisoPausa={pausa && "aviso" in pausa ? pausa.aviso : undefined}
-                      // Sem as preferências ainda não se sabe se a data da
-                      // cirurgia — ou ela — já pausou este item: até
-                      // carregar, sem checkbox.
-                      aguardando={carregandoPrefs && (!!s.pausaAntesDaCirurgiaDias || !!s.pausavel)}
+                      // Sem as preferências ainda não se sabe se ela já pausou
+                      // este item: até carregar, sem checkbox.
+                      aguardando={carregandoPrefs && !!s.pausavel}
                       pausa={controleDaPausa(s, false)}
                     />
                     {falhou(s.id) && <NaoSalvou />}
@@ -610,8 +610,8 @@ export default function RotinaPage() {
               })}
               {emPausa.map((s) => {
                 const pausa = pausaDe(s);
-                // A pausa da cirurgia ganha: com ela, o "Retomar" não aparece.
-                const porEla = motivoDaPausa(s, prefs, data) === "voce";
+                // A do último dia ganha: com ela, o "Retomar" não aparece.
+                const porEla = pausadoPorVoce(s, prefs) && !pausa;
                 return (
                   // Sem a hora: em pausa, não há horário para tomar.
                   <RemedioCard
@@ -622,18 +622,22 @@ export default function RotinaPage() {
                   />
                 );
               })}
-              {outroDia.map((s) => (
-                <Fragment key={s.id}>
-                  <RemedioCard
-                    s={s}
-                    checked={!!dia && dia.supplements[s.id] === true}
-                    onToggle={() => alternar(s.id, toggleSupplement)}
-                    outroDia={ehHoje ? `Próxima: ${proximaVez(s)}` : "Não entrava nesse dia."}
-                    horario={horarioDe(s)}
-                  />
-                  {falhou(s.id) && <NaoSalvou />}
-                </Fragment>
-              ))}
+              {outroDia.map((s) => {
+                const pausa = pausaDe(s);
+                return (
+                  <Fragment key={s.id}>
+                    <RemedioCard
+                      s={s}
+                      checked={!!dia && dia.supplements[s.id] === true}
+                      onToggle={() => alternar(s.id, toggleSupplement)}
+                      outroDia={ehHoje ? `Próxima: ${proximaVez(s)}` : "Não entrava nesse dia."}
+                      horario={horarioDe(s)}
+                      avisoPausa={pausa && "aviso" in pausa ? pausa.aviso : undefined}
+                    />
+                    {falhou(s.id) && <NaoSalvou />}
+                  </Fragment>
+                );
+              })}
             </CardContent>
           </Card>
         );
@@ -658,7 +662,7 @@ export default function RotinaPage() {
             </div>
           ))}
           <p className="border-t border-line/70 pt-3 text-xs leading-relaxed text-ink-muted">
-            {VOLTOU_NA_DIETA.texto}
+            {SOBRE_O_WHEY}
           </p>
         </CardContent>
       </Card>
@@ -695,8 +699,8 @@ export default function RotinaPage() {
  * fora do dia: a bula do Mounjaro permite aplicar a dose esquecida em até 4
  * dias, e o registro precisa cair no dia em que ela aplicou de verdade.
  *
- * Em pausa antes da cirurgia, o cartão fica fechado, sem checkbox e sem hora:
- * o item só volta quando o médico liberar.
+ * Em pausa depois do último dia marcado, o cartão fica fechado, sem checkbox e
+ * sem hora: o item só volta quando o médico liberar.
  *
  * Pausado por ela (`pausa.pausado`, só nos itens `pausavel`), também fica sem
  * checkbox e sem hora, mas com as orientações abertas — é lendo que ela

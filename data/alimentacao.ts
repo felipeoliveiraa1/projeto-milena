@@ -1,8 +1,9 @@
 /**
  * Alimentação da recomposição corporal — as regras em volta da comida.
  *
- * Desde 18/10/2026 a comida do dia é o plano da nutricionista (data/meals.ts):
- * três refeições, duas opções em cada. Aqui ficam as metas, o jejum noturno,
+ * A comida do dia é o plano da nutricionista (data/meals.ts): desde dezembro de
+ * 2026, o de 20 dias, com uma semana líquida e duas com refeições sólidas.
+ * Aqui ficam as metas, o jejum noturno,
  * as sugestões do app para o dia a dia com o Mounjaro, o que evitar e o que
  * mudou — cada mudança com o antes, o agora e o porquê.
  *
@@ -26,9 +27,9 @@ export const METAS: Meta[] = [
   {
     id: "proteina",
     titulo: "Proteína",
-    valor: "Proteína alta: cerca de 1,6 a 1,9 g por kg do peso ideal",
+    valor: "200 g de frango ou carne magra por porção",
     detalhe:
-      "A meta da nutricionista, para preservar a massa magra enquanto o peso cai. As opções do plano já vêm montadas para isso.",
+      "No almoço, nas três semanas; nas semanas 2 e 3, também no lanche da tarde. É o que preserva a massa magra enquanto o peso cai.",
   },
   {
     id: "agua",
@@ -42,7 +43,8 @@ export const METAS: Meta[] = [
     id: "ordem",
     titulo: "Ordem das refeições",
     valor: "Verdura e proteína primeiro",
-    detalhe: "Legumes, verduras e proteína primeiro; o carboidrato vem depois.",
+    detalhe:
+      "Nas refeições sólidas, das semanas 2 e 3: legumes, verduras e proteína primeiro; o carboidrato vem depois.",
   },
 ];
 
@@ -62,7 +64,7 @@ export const ORDEM_CONSUMO = [
     passo: 3,
     o: "Carboidrato",
     porque:
-      "Por último, na medida do plano — a quinoa, a batata-doce ou o grão-de-bico. Se a fome acabar antes, é ele que sobra no prato.",
+      "Por último, na medida do plano — a abóbora ou a mandioquinha. Se a fome acabar antes, é ele que sobra no prato.",
   },
 ];
 
@@ -99,7 +101,7 @@ export const JEJUM = {
       // eles aqui, o texto ao pé da letra mandaria esperar o café para tomar.
       item: "Remédios e suplementos do jejum",
       detalhe:
-        "Nos horários da Farmácia: de manhã, o probiótico e o mio-inositol antes do café (e a creatina, nos dias sem treino); à noite, a B12 derrete embaixo da língua e o magnésio vai com água. O colágeno vai junto do café da manhã. Mudar o horário de qualquer um, só com quem receitou.",
+        "Nos horários da Farmácia: de manhã, o probiótico, a glutamina e o mio-inositol antes do café (e a creatina, nos dias sem treino); à noite, o magnésio vai com água. O colágeno vai junto do café da manhã. Mudar o horário de qualquer um, só com quem receitou.",
     },
   ],
   /**
@@ -145,8 +147,8 @@ export type Cha = {
  * Os chás da lista da nutricionista, mais o gengibre com abacaxi — que não
  * está na lista, e o texto dele diz isso —, com o que os estudos mostram de
  * cada um. Sem promessa de emagrecer: o efeito no peso é pequeno, e o resumo
- * diz isso primeiro. O limite de 1 litro por dia vem das observações da
- * nutricionista (OBSERVACOES_NUTRI, em data/meals.ts). A seção fica na aba
+ * diz isso primeiro. O limite de 1 litro por dia veio com o plano da
+ * nutricionista de 18/10; o de 20 dias libera os chás sem açúcar, sem número. A seção fica na aba
  * Dieta (#chas), e o card da água registra as xícaras do dia sem contar na
  * meta de água (lib/storage.ts → somarCha). O nome é a key na tela: não pode
  * repetir.
@@ -267,8 +269,12 @@ export const EVITAR = [
     detalhe: "Da última refeição até o café da manhã, só água e chá sem açúcar — à noite, os sem cafeína — e os remédios e suplementos nos horários da Farmácia (os da noite e os de antes do café). Passou mal? Aí o jejum se quebra: o passo a passo está no card do jejum.",
   },
   {
-    item: "Açúcar e doces",
-    detalhe: "O Dr. Henry já pedia para cortar, e com o histórico de diabetes gestacional e a gordura no fígado segue valendo. O doce do dia é a fruta do plano.",
+    item: "Açúcar, mel e doces",
+    detalhe: "Está nas observações do plano, e o Dr. Henry já pedia para cortar. O doce do dia é a fruta do suco.",
+  },
+  {
+    item: "Refrigerantes, embutidos e ultraprocessados",
+    detalhe: "Também estão nas observações do plano. Para dar sabor, temperos naturais: alho, cebola, ervas e limão.",
   },
   {
     item: "Álcool",
@@ -281,7 +287,7 @@ export const EVITAR = [
     // fortíssima de repente é 192, como em data/alarmes.ts. O chá verde voltou
     // em 18/10, liberado pela nutricionista.
     item: "Café (a bebida)",
-    detalhe: "Saiu do plano em 12/10, a pedido seu. Tomava muito café? Tire aos poucos, ao longo de uma semana: dor de cabeça leve e cansaço nos primeiros dias são comuns e passam sozinhos. Dor de cabeça forte e diferente da de costume — ainda mais com visão embaralhada — não é do café: meça a pressão, se tiver aparelho, e procure atendimento no mesmo dia; fortíssima e de repente, 192 (SAMU). O chá verde a nutricionista liberou, dentro do limite de 1 litro de chás por dia. Remédio ou fórmula com cafeína: conte ao médico que o café saiu — sem mudar nada por conta própria.",
+    detalhe: "O plano de 20 dias permite café sem açúcar. Ele está aqui porque saiu em 12/10, a pedido seu. Tomava muito café? Tire aos poucos, ao longo de uma semana: dor de cabeça leve e cansaço nos primeiros dias são comuns e passam sozinhos. Dor de cabeça forte e diferente da de costume — ainda mais com visão embaralhada — não é do café: meça a pressão, se tiver aparelho, e procure atendimento no mesmo dia; fortíssima e de repente, 192 (SAMU). O chá verde a nutricionista liberou, dentro do limite de 1 litro de chás por dia. Remédio ou fórmula com cafeína: conte ao médico que o café saiu — sem mudar nada por conta própria.",
   },
   {
     item: "Pré-treino, termogênico e chás prontos “para emagrecer”",
@@ -290,10 +296,9 @@ export const EVITAR = [
 ];
 
 export const CRITERIOS_ROTULO = [
-  "Queijo branco sem lactose: compare proteína, gordura saturada e sódio na tabela.",
-  "Iogurte natural sem lactose ou kefir: sem açúcar na lista de ingredientes.",
-  "Whey: isolado e sem lactose, como está no plano.",
-  "Bebida vegetal e pasta de amendoim: sem açúcar — na pasta, só amendoim na lista de ingredientes.",
+  "Água de coco: sem açúcar na lista de ingredientes.",
+  "Psyllium: só a casca em pó, sem açúcar e sem sabor.",
+  "Chás: só a erva, sem açúcar — nada de mistura pronta.",
   "Lista de ingredientes curta: quanto menos coisa escrita, melhor.",
 ];
 
@@ -305,11 +310,11 @@ export type Mudanca = {
   id: string;
   tema: string;
   /**
-   * "seguranca" aparece em vermelho. "plano" é o plano da nutricionista
-   * (18/10) e vem no topo; "ajuste" é o que ela pediu em 12/10; "resumo" é o
-   * que veio com o resumo de alimentação de 29/09 e segue valendo.
+   * "seguranca" aparece em vermelho. "plano20" é o plano de 20 dias e vem no
+   * topo; "plano" é o que veio em 18/10 e segue valendo; "ajuste" é o que ela
+   * pediu em 12/10; "resumo" é o que veio com o resumo de alimentação de 29/09.
    */
-  tipo: "plano" | "ajuste" | "seguranca" | "resumo" | "medico";
+  tipo: "plano20" | "plano" | "ajuste" | "seguranca" | "resumo" | "medico";
   antes: string;
   agora: string;
   porque: string;
@@ -317,29 +322,31 @@ export type Mudanca = {
 
 /**
  * Até setembro o app seguia o Desinflama-se; em 29/09 veio o resumo de
- * alimentação, em 12/10 os ajustes que ela pediu e em 18/10 o plano da
- * nutricionista. Nada foi trocado em silêncio: cada mudança que segue valendo
- * está aqui com o antes, o agora e o porquê — e aparece na tela /dieta, a mais
- * nova primeiro. As que o plano de 18/10 desfez (chia todo dia, folha escura,
- * cores, o whey de antes, o pão, o cardápio da semana) saíram da lista. O id é
- * a key na tela: não pode repetir.
+ * alimentação, em 12/10 os ajustes que ela pediu, em 18/10 o primeiro plano da
+ * nutricionista e em dezembro o de 20 dias. Nada foi trocado em silêncio: cada
+ * mudança que segue valendo está aqui com o antes, o agora e o porquê — e
+ * aparece na tela /dieta, a mais nova primeiro. As que um plano novo desfez
+ * (o cardápio da semana, as duas opções, os laticínios sem lactose) saíram da
+ * lista. O id é a key na tela: não pode repetir.
  */
 export const MUDANCAS: Mudanca[] = [
   {
-    id: "plano-nutricionista",
-    tema: "Cardápio de 7 dias → plano da nutricionista com 3 refeições e 2 opções em cada",
-    tipo: "plano",
-    antes: "Um cardápio para cada dia da semana, com quatro refeições.",
+    id: "plano-20-dias",
+    tema: "Plano novo da nutricionista: 20 dias, em duas fases",
+    tipo: "plano20",
+    antes:
+      "Três refeições com a opção 1 e a opção 2 em cada: omelete ou shake, frango ou peixe, whey ou kefir.",
     agora:
-      "Café da manhã, almoço e lanche da tarde, cada um com a opção 1 e a opção 2. Na tela inicial você marca qual comeu; a lista de compras sai da divisão de dias que você escolher.",
-    porque: "É o plano que a nutricionista prescreveu em 18/10.",
+      "Semana 1 líquida, com Suco Detox, Caldinho Detox e Gel de Chia. Semanas 2 e 3 com refeições sólidas, 200 g de frango ou carne magra no almoço e no lanche, e o Suco Detox de manhã.",
+    porque:
+      "É o plano que a nutricionista passou em dezembro. Os dias de antes continuam com o plano que valia neles.",
   },
   {
     id: "fecha-janela-saiu",
     tema: "Fecha a janela: saiu — a última refeição é o lanche da tarde",
     tipo: "plano",
     antes: "Uma quarta refeição, pequena, meia hora antes de a janela fechar.",
-    agora: "O lanche da tarde é a última refeição do dia, até as 17h–18h. Depois, jejum.",
+    agora: "O lanche da tarde é a última refeição do dia, até as 17h. Depois, jejum.",
     porque:
       "É assim no plano da nutricionista. Os dias até 17/10 continuam com as quatro refeições no histórico.",
   },
@@ -350,7 +357,8 @@ export const MUDANCAS: Mudanca[] = [
     antes: "Desde 12/10, só chá sem cafeína: o verde tinha saído junto com o café.",
     agora:
       "Chá verde, gengibre, canela, hibisco, cavalinha ou dente-de-leão, sem açúcar — até 1 litro por dia somando todos.",
-    porque: "Está nas observações da nutricionista. O verde tem cafeína: à noite, prefira os outros.",
+    porque:
+      "Veio nas observações do plano de 18/10, e o de 20 dias segue permitindo chás sem açúcar. O verde tem cafeína: à noite, prefira os outros.",
   },
   {
     id: "agua-copos",
@@ -362,15 +370,6 @@ export const MUDANCAS: Mudanca[] = [
     porque: "Pedido seu, em 18/10. Os horários e o tamanho do copo mudam em Ajustes.",
   },
   {
-    id: "sem-lactose",
-    tema: "Laticínios: versões sem lactose e bebida vegetal",
-    tipo: "plano",
-    antes: "Queijo minas, ricota, cottage, iogurte proteico e um whey comum.",
-    agora:
-      "Queijo branco sem lactose, kefir ou iogurte natural sem lactose, whey protein isolado sem lactose e bebida vegetal sem açúcar.",
-    porque: "São os itens do plano da nutricionista.",
-  },
-  {
     id: "cafe-fora",
     tema: "O café sai",
     tipo: "ajuste",
@@ -378,7 +377,7 @@ export const MUDANCAS: Mudanca[] = [
     agora:
       "Sem café (a bebida). Os chás da nutricionista, sem açúcar, ficam no lugar — o verde inclusive, desde 18/10.",
     porque:
-      "Pedido seu, em 12/10. Cafeína atrapalha o sono e aumenta a ansiedade: por isso o chá verde, que também tem, fica para o dia. Tomava muito café? Tire aos poucos, ao longo de uma semana.",
+      "Pedido seu, em 12/10 — o plano de 20 dias permite café sem açúcar, se um dia quiser voltar. Cafeína atrapalha o sono e aumenta a ansiedade: por isso o chá verde, que também tem, fica para o dia. Tomava muito café? Tire aos poucos, ao longo de uma semana.",
   },
   {
     id: "remedios",
@@ -406,7 +405,7 @@ export const MUDANCAS: Mudanca[] = [
     tipo: "resumo",
     antes: "Folhas → legumes → proteína → carboidrato, com metade do prato de vegetais.",
     agora:
-      "Verduras e legumes + proteína primeiro; carboidrato depois. A proteína tem medida: 150 g de frango ou 140 g de peixe no almoço, como está no plano.",
+      "Verduras e legumes + proteína primeiro; carboidrato depois. A proteína tem medida: 200 g de frango ou carne magra, como está no plano.",
     porque:
       "O começo é o mesmo. A diferença é que a proteína não pode ficar para trás: com a fome curta, é ela que precisa entrar.",
   },
@@ -418,7 +417,7 @@ export const MUDANCAS: Mudanca[] = [
       "Ele sugeria um lanchinho a cada 2–3 h se batesse fome; no Desinflama-se valia o contrário: não beliscar.",
     agora:
       "O plano da nutricionista tem três refeições. Fome forte entre elas? Pergunte a ela o que pode entrar. Fora da janela, é jejum.",
-    porque: "As quantidades do plano já contam com o déficit leve: lanche a mais é com a nutricionista.",
+    porque: "As quantidades do plano são contadas: lanche a mais é com a nutricionista.",
   },
 ];
 

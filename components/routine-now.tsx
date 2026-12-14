@@ -63,13 +63,12 @@ export function RoutineNow() {
   const [carga, setCarga] = useState<Carga | null>(null);
   /** Item cujo toque (ou texto) não foi gravado — o aviso aparece logo abaixo dele. */
   const [naoSalvou, setNaoSalvou] = useState<{ data: string; id: string } | null>(null);
-  // Anda com o relógio: de madrugada (até 05:00) ainda é noite — B12 e
-  // magnésio continuam aqui, e os da manhã só entram com o dia novo.
+  // Anda com o relógio: de madrugada (até 05:00) ainda é noite — o
+  // magnésio continua aqui, e os da manhã só entram com o dia novo.
   const periodo = usePeriodoAgora() ?? "manha";
   const { blocos } = useRotina();
   const { data, ehHoje } = useDia();
-  // Os horários e as pausas saem das preferências (horários dela, janela e
-  // data da cirurgia).
+  // Os horários e o que ela pausou saem das preferências.
   const { prefs, carregando: carregandoPrefs } = usePreferencias();
   // O último valor que o banco confirmou para cada item e o número do último
   // toque nele (chave: dia + item). Se um toque não grava, a marca volta para o
@@ -163,12 +162,12 @@ export function RoutineNow() {
 
   // Hoje: os remédios de todo dia cuja hora cai no período — a hora que ela
   // escolheu em Ajustes ou a do app — e os semanais do dia que ainda estavam
-  // pendentes. Dia que já passou: tudo o que era daquele dia. Em pausa — antes
-  // da cirurgia ou pausado por ela na Farmácia, como o psyllium — não aparece,
-  // nem para marcar, e a lista segue a ordem das horas. Enquanto as
-  // preferências carregam, ainda não se sabe a data da cirurgia nem o que ela
-  // pausou: o que pode estar em pausa fica de fora até elas chegarem, para não
-  // ser marcado à toa.
+  // pendentes. Dia que já passou: tudo o que era daquele dia. Em pausa — depois
+  // do último dia, como o Mounjaro, ou pausado por ela na Farmácia, como o
+  // psyllium — não aparece, nem para marcar, e a lista segue a ordem das horas.
+  // Enquanto as preferências carregam, ainda não se sabe o que ela pausou: o
+  // que pode estar em pausa fica de fora até elas chegarem, para não ser
+  // marcado à toa.
   const diaSemana = diaDaSemana(new Date(`${data}T00:00:00`));
   const hora = (s: Supplement) => horarioDoSuplemento(s, prefs) ?? "99:99";
   const remedios = (
@@ -180,7 +179,7 @@ export function RoutineNow() {
         )
       : suplementosDoDia(diaSemana)
   )
-    .filter((s) => !(carregandoPrefs && (s.pausaAntesDaCirurgiaDias || s.pausavel)))
+    .filter((s) => !(carregandoPrefs && s.pausavel))
     .filter((s) => !suplementoEmPausa(s, prefs, data))
     .sort((a, b) => hora(a).localeCompare(hora(b)));
   const remediosFeitos = dia ? remedios.filter((s) => dia.supplements[s.id] === true).length : 0;

@@ -145,7 +145,12 @@ async function disparar(req: NextRequest): Promise<Response> {
         })),
         rotina,
         agora: { data: agora.data, hora: agora.hora },
-        lembretes: { remedios: prefs.lembretesRemedios, agua: prefs.lembretesAgua },
+        lembretes: {
+          remedios: prefs.lembretesRemedios,
+          agua: prefs.lembretesAgua,
+          frase: prefs.lembretesFrase,
+        },
+        planoInicio: prefs.planoInicio,
         agua: {
           metaMl: prefs.aguaMetaMl,
           copoMl: prefs.aguaCopoMl,

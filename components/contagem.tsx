@@ -16,17 +16,10 @@ import { usePreferencias } from "@/lib/settings";
 import { useAgoraVivo } from "@/lib/now";
 import { dataExtensoNaFrase, hojeKey } from "@/lib/date";
 
-/** "Testosterona, Ômega-3, Curcumina e Mounjaro" — os nomes como estão na Farmácia. */
-function juntarNomes(nomes: string[]): string {
-  if (nomes.length <= 1) return nomes.join("");
-  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
-}
-
 /**
  * Contagem regressiva da tela inicial, para a data que ela escolhe em Ajustes.
  * Quando a data é a da cirurgia, avisa os exames pré-operatórios (45 dias
- * antes) e as pausas de 30 dias antes: ômega-3 e curcumina, pela nutricionista;
- * testosterona e Mounjaro, pela orientação da cirurgia.
+ * antes) e o remédio com último dia marcado, o Mounjaro.
  *
  * Não aparece nada até as preferências chegarem — senão o cartão "escolha a
  * data" piscaria antes da contagem de verdade. O "hoje" anda com o relógio e
@@ -69,18 +62,8 @@ export function ContagemRegressiva() {
 
   const exames = inicioDosExames(prefs);
 
-  // Os itens que param antes da cirurgia, agrupados pelo dia em que a pausa começa.
-  const pausas = cirurgia
-    ? Object.entries(
-        SUPPLEMENTS.reduce<Record<string, { nomes: string[]; dias: number }>>((acc, s) => {
-          const inicio = inicioDaPausa(prefs, s);
-          if (inicio && s.pausaAntesDaCirurgiaDias) {
-            (acc[inicio] ??= { nomes: [], dias: s.pausaAntesDaCirurgiaDias }).nomes.push(s.curto);
-          }
-          return acc;
-        }, {}),
-      ).sort(([a], [b]) => a.localeCompare(b))
-    : [];
+  // Os remédios com o último dia marcado (o Mounjaro, 18/12).
+  const comUltimoDia = cirurgia ? SUPPLEMENTS.filter((s) => s.ultimoDia) : [];
 
   return (
     <Card className="border-gold/20 bg-gold-soft/50">
@@ -130,19 +113,19 @@ export function ContagemRegressiva() {
           </p>
         )}
 
-        {pausas.map(([inicio, { nomes, dias: antes }]) => {
-          const quem = juntarNomes(nomes);
-          const varios = nomes.length > 1;
+        {comUltimoDia.map((s) => {
+          const ultimo = s.ultimoDia!;
+          const pausa = inicioDaPausa(s)!;
           return (
             <p
-              key={inicio}
+              key={s.id}
               className="flex items-start gap-2 rounded-xl2 bg-surface/70 px-3.5 py-2.5 text-xs leading-relaxed text-ink-soft"
             >
               <PauseCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
               <span>
-                {hoje < inicio
-                  ? `${quem}: pausa a partir de ${dataCurtaDe(inicio)}, ${antes} dias antes.`
-                  : `${quem} em pausa desde ${dataCurtaDe(inicio)} — ${varios ? "voltam" : "volta"} só quando o médico liberar.`}
+                {hoje <= ultimo
+                  ? `${s.curto}: última aplicação em ${dataCurtaDe(ultimo)}; depois, pausa.`
+                  : `${s.curto} em pausa desde ${dataCurtaDe(pausa)} — volta só quando o médico liberar.`}
               </span>
             </p>
           );

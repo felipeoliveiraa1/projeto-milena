@@ -2,9 +2,8 @@
  * Quando parar o treino e procurar ajuda — ajustes de 12/10/2026.
  *
  * Fonte única destes textos: entram nas Regras de segurança da Rotina
- * (SEGURANCA, em data/protocol.ts). O card da testosterona repete as mesmas
- * condutas, com as mesmas palavras, para nunca haver duas ordens diferentes
- * para o mesmo sinal.
+ * (SEGURANCA, em data/protocol.ts). O card do Mounjaro segue as mesmas
+ * condutas, para nunca haver duas ordens diferentes para o mesmo sinal.
  *
  * Até 18/10 havia também uma aba Treino, com um card próprio destes sinais e
  * dos ajustes do treino do dia. A aba saiu; o que vale para a segurança ficou

@@ -1,19 +1,19 @@
 /**
- * Catálogo de compras do plano da nutricionista (18/10/2026).
+ * Catálogo de compras do plano de 20 dias da nutricionista (dezembro/2026).
  *
- * A lista da semana é calculada: para cada refeição ela escolhe em quantos dias
- * come a opção 1 (o resto da semana é a opção 2), e a quantidade de cada
- * ingrediente é a soma de (porção × dias) em todas as opções que o usam. As
- * porções moram no próprio plano (data/meals.ts), na unidade daqui: `un`, `g`
- * ou `ml`.
+ * A lista é de uma semana da fase que ela escolher na tela: a semana 1
+ * (líquida) ou uma das semanas 2 e 3 (sólidas). A quantidade de cada
+ * ingrediente é a soma de (porção × dias) nas refeições da fase; na refeição
+ * com duas opções, ela diz em quantos dias come a primeira. As porções moram no
+ * próprio plano (data/meals.ts), na unidade daqui: `un`, `g` ou `ml`.
  *
  * Os ids ficam gravados nas marcas de "já comprado" (shopping_state.items), por
  * isso um id antigo só volta para o mesmo alimento. Os que eram de alimentos que
- * saíram do plano (pão, patinho, iogurte proteico, o whey de antes…) não voltam
- * para outra coisa: a marca antiga passaria a valer para o item novo.
+ * saíram do plano (ovos, peixe, quinoa, whey, kefir…) não voltam para outra
+ * coisa: a marca antiga passaria a valer para o item novo.
  */
 
-import { PLANO_ALIMENTAR, REFEICOES_ORDEM, type RefeicaoPlanoId } from "./meals";
+import { FASES, REFEICOES_ORDEM, type FaseId, type RefeicaoPlanoId } from "./meals";
 
 export type Unidade = "un" | "g" | "ml";
 
@@ -46,8 +46,8 @@ export type ShoppingCategory = {
 /* Arredondamento                                                             */
 /* -------------------------------------------------------------------------- */
 
-// As porções são frações exatas (½ tomate, ¼ de pepino), mas a soma em ponto
-// flutuante pode passar um fio do inteiro: 2,0000000001 não vira 3 tomates.
+// A divisão em ponto flutuante pode passar um fio do inteiro: 2,0000000001 não
+// vira 3 maços.
 const acima = (n: number, passo = 1) => Math.ceil(n / passo - 1e-9) * passo;
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -70,19 +70,7 @@ const formatarMl = (total: number) => formatarMedida(total, "ml", "L");
 
 const unidades = (total: number) => plural(acima(total), "unidade", "unidades");
 
-/** Ovos de meia em meia dúzia: "meia dúzia", "1 dúzia e meia", "3 dúzias". */
-export function formatarOvos(total: number): string {
-  const meias = acima(total / 6);
-  const duzias = Math.floor(meias / 2);
-  const meia = meias % 2 === 1;
-  const texto =
-    duzias === 0
-      ? "meia dúzia"
-      : `${plural(duzias, "dúzia", "dúzias")}${meia ? " e meia" : ""}`;
-  return `${texto} (${acima(total)} na semana)`;
-}
-
-/** Colheres de sopa de 10 g — a medida das sementes no plano. */
+/** Colheres de sopa de 10 g — a medida da chia no plano. */
 const colheres = (total: number) =>
   `${formatarGramas(total)} (${plural(acima(total / 10), "colher de sopa", "colheres de sopa")})`;
 
@@ -101,179 +89,130 @@ export function formatarQuantidade(item: ShoppingItem, total: number): string {
 export const SHOPPING_LIST: ShoppingCategory[] = [
   {
     id: "proteinas",
-    nome: "Carnes, peixes e ovos",
+    nome: "Carnes",
     icone: "🍗",
     itens: [
-      // As claras contam como ovo inteiro: é assim que se compra.
-      { id: "pr-ovos", nome: "Ovos", unidade: "un", formato: formatarOvos },
-      {
-        id: "pr-sardinha-atum",
-        nome: "Sardinha ou atum em lata",
-        unidade: "g",
-        // Uma lata rende uns 100 g escorridos — duas porções do café da manhã.
-        formato: (g) => `${plural(acima(g / 100), "lata", "latas")} (uns ${formatarGramas(g)} escorridos)`,
-        nota: "50 g por café da manhã. No lugar, o plano também aceita 80 g de peito de frango desfiado.",
-      },
       {
         id: "pr-frango-peito",
-        nome: "Peito de frango",
+        nome: "Peito de frango ou carne bovina magra",
         unidade: "g",
-        nota: "150 g grelhado por almoço — é o peso pronto. Cru, o frango encolhe no preparo: compre com folga.",
-      },
-      {
-        id: "pr-peixe",
-        nome: "Filé de peixe (tilápia, merluza, pescada…)",
-        unidade: "g",
-        nota: "140 g por almoço, grelhado ou assado. Cru, encolhe um pouco: compre com folga.",
-      },
-    ],
-  },
-  {
-    id: "laticinios",
-    nome: "Sem lactose, whey e bebida vegetal",
-    icone: "🧀",
-    itens: [
-      {
-        id: "la-queijo-branco",
-        nome: "Queijo branco sem lactose",
-        unidade: "g",
-        nota: "50 g por café da manhã.",
-      },
-      {
-        id: "la-kefir-iogurte",
-        nome: "Kefir ou iogurte natural sem lactose",
-        unidade: "g",
-        nota: "150 g por lanche. Natural: sem açúcar na lista de ingredientes.",
-      },
-      {
-        id: "la-whey-isolado",
-        nome: "Whey protein isolado sem lactose",
-        unidade: "g",
-        // Sem arredondar para pacote: o whey se compra por pote, e o que importa
-        // é saber se o que tem em casa dá para a semana.
-        formato: (g) => `${acima(g, 10)} g (${plural(acima(g / 30), "dose", "doses")} de até 30 g)`,
-        nota: "Olhe quanto ainda tem no pote antes de comprar outro.",
-      },
-      {
-        id: "la-bebida-vegetal",
-        nome: "Bebida vegetal sem açúcar",
-        unidade: "ml",
-        formato: (ml) =>
-          `${plural(acima(ml / 1000), "caixa de 1 L", "caixas de 1 L")} (${formatarMl(ml)} na semana)`,
-        nota: "200 ml por shake. Aberta, dura poucos dias na geladeira — veja no rótulo.",
-      },
-    ],
-  },
-  {
-    id: "carbos",
-    nome: "Quinoa e grão-de-bico",
-    icone: "🫘",
-    itens: [
-      {
-        id: "ca-quinoa",
-        nome: "Quinoa em grão",
-        unidade: "g",
-        nota: "60 g por almoço. Prefere mais carboidrato? A outra escolha do plano é 100 g de batata-doce assada.",
-      },
-      {
-        id: "ca-grao-de-bico",
-        nome: "Grão-de-bico",
-        unidade: "g",
-        // Cozido, ele passa do dobro do peso seco (uns 2,2 vezes); uma lata
-        // escorrida dá uns 240 g. O seco vai no "uns", de 50 em 50 g.
-        formato: (g) =>
-          `${formatarGramas(g)} cozido (uns ${Math.max(50, Math.round(g / 2.2 / 50) * 50)} g do grão seco, ou ${plural(acima(g / 240), "lata", "latas")} de pronto)`,
-        nota: "150 g cozido por almoço. A outra escolha do plano é 60 g de arroz integral.",
-      },
-    ],
-  },
-  {
-    id: "folhas",
-    nome: "Folhas",
-    icone: "🥬",
-    itens: [
-      {
-        // Mesmo alimento do catálogo antigo: o id continua.
-        id: "fo-alface",
-        nome: "Alface ou mix de folhas",
-        unidade: "g",
-        // Um pé de alface dá uns 300 g de folha limpa.
-        formato: (g) => `${formatarGramas(g)} de folhas (uns ${plural(acima(g / 300), "pé", "pés")} de alface)`,
-        nota: "Lavada e bem seca, dura uns 4 dias: compre metade agora e metade no meio da semana.",
-      },
-    ],
-  },
-  {
-    id: "legumes",
-    nome: "Legumes",
-    icone: "🥦",
-    itens: [
-      { id: "le-tomate", nome: "Tomate", unidade: "un", formato: unidades },
-      { id: "le-pepino", nome: "Pepino", unidade: "un", formato: unidades },
-      { id: "le-cenoura", nome: "Cenoura", unidade: "un", formato: unidades },
-      {
-        id: "le-cozidos",
-        nome: "Legumes para cozinhar (abobrinha, brócolis, vagem, chuchu…)",
-        unidade: "g",
-        nota: "100 g por almoço. Varie à vontade.",
+        nota: "200 g por porção, como está no plano. A carne encolhe no preparo: compre com folga.",
       },
     ],
   },
   {
     id: "frutas",
     nome: "Frutas",
-    icone: "🍎",
+    icone: "🍍",
     itens: [
       {
-        id: "fr-maca",
-        nome: "Maçã pequena",
-        unidade: "un",
-        formato: unidades,
-        nota: "Pequena mesmo: 80–100 g.",
+        id: "fr-abacaxi",
+        nome: "Abacaxi",
+        unidade: "g",
+        // Um abacaxi médio dá uns 700 g de fruta já descascada.
+        formato: (g) =>
+          `${plural(acima(g / 700), "abacaxi médio", "abacaxis médios")} (uns ${formatarGramas(g)} já descascado)`,
+        nota: "2 fatias (140 g) por suco.",
       },
       {
-        id: "fr-vermelhas",
-        nome: "Frutas vermelhas (morango, mirtilo ou uva roxa)",
-        unidade: "g",
-        // Uma caixinha de morango tem uns 250 g.
-        formato: (g) => `${formatarGramas(g)} (${plural(acima(g / 250), "caixinha", "caixinhas")})`,
-        nota: "30 g por lanche. Congeladas, sem açúcar, também servem.",
+        id: "fr-kiwi",
+        nome: "Kiwi ou mamão",
+        unidade: "un",
+        formato: (n) => plural(acima(n), "kiwi", "kiwis"),
+        nota: "1 por suco. No lugar de cada kiwi, vale 1 fatia média de mamão (50 g).",
       },
       {
         id: "fr-limao",
         nome: "Limão",
         unidade: "un",
         quantidade: "6 unidades",
-        nota: "Para a água da manhã e o molho da salada.",
+        nota: "Para a água da manhã e para temperar.",
         essencial: true,
       },
     ],
   },
   {
+    id: "folhas",
+    nome: "Folhas e cheiro-verde",
+    icone: "🥬",
+    itens: [
+      {
+        id: "fo-couve",
+        nome: "Couve",
+        unidade: "un",
+        // Um maço de couve tem umas 10 folhas.
+        formato: (n) => `${plural(acima(n / 10), "maço", "maços")} (${acima(n)} folhas na semana)`,
+        nota: "3 folhas por suco. Compre metade agora e metade no meio da semana.",
+      },
+      {
+        id: "fo-alface",
+        nome: "Alface ou mix de folhas",
+        unidade: "g",
+        // Um pé de alface dá uns 300 g de folha limpa.
+        formato: (g) => `${formatarGramas(g)} de folhas (uns ${plural(acima(g / 300), "pé", "pés")} de alface)`,
+        nota: "No plano a salada crua é à vontade; a conta usa 100 g por refeição. Lavada e bem seca, dura uns 4 dias.",
+      },
+      {
+        id: "fo-salsinha",
+        nome: "Salsinha",
+        unidade: "un",
+        formato: () => "1 maço",
+        nota: "1 colher de sopa por caldinho.",
+      },
+    ],
+  },
+  {
+    id: "legumes",
+    nome: "Legumes",
+    icone: "🥒",
+    itens: [
+      {
+        id: "le-abobrinha",
+        nome: "Abobrinha média",
+        unidade: "un",
+        formato: unidades,
+        nota: "1 por caldinho.",
+      },
+      {
+        id: "le-batata",
+        nome: "Batata pequena",
+        unidade: "un",
+        formato: unidades,
+        nota: "1 por caldinho.",
+      },
+      {
+        id: "le-abobora",
+        nome: "Abóbora ou mandioquinha",
+        unidade: "g",
+        nota: "60 g por refeição: 1/4 de xícara de abóbora ou 2 colheres de sopa de mandioquinha.",
+      },
+      {
+        id: "le-cozidos",
+        nome: "Vegetais para cozinhar (brócolis, vagem, chuchu, cenoura…)",
+        unidade: "g",
+        nota: "80 g por refeição, 1/2 xícara já cozido.",
+      },
+    ],
+  },
+  {
     id: "extras",
-    nome: "Sementes, castanhas e azeite",
+    nome: "Chia, psyllium e azeite",
     icone: "🫒",
     itens: [
       {
-        id: "se-linhaca",
-        nome: "Linhaça moída",
+        id: "se-chia",
+        nome: "Chia",
         unidade: "g",
         formato: colheres,
-        nota: "Moída: inteira, ela passa direto. Depois de aberta, na geladeira, em pote fechado.",
-      },
-      { id: "se-chia", nome: "Chia", unidade: "g", formato: colheres },
-      {
-        id: "se-pasta-amendoim",
-        nome: "Pasta de amendoim natural (sem açúcar)",
-        unidade: "g",
-        nota: "10 g por shake. Na lista de ingredientes, só amendoim. Um pote dura semanas.",
+        nota: "1 colher de sopa por dia, hidratada por pelo menos 6 horas.",
       },
       {
-        id: "se-castanhas",
-        nome: "Amêndoas ou castanhas-do-pará",
+        id: "ex-psyllium",
+        nome: "Psyllium (casca) em pó",
         unidade: "un",
-        formato: unidades,
-        nota: "5 por lanche.",
+        quantidade: "1 pote",
+        nota: "Veja quanto ainda tem em casa: é o mesmo da Farmácia.",
+        essencial: true,
       },
       {
         // Mesmo alimento do catálogo antigo: o id continua.
@@ -291,23 +230,46 @@ export const SHOPPING_LIST: ShoppingCategory[] = [
     nome: "Temperos",
     icone: "🌿",
     itens: [
-      { id: "te-alho", nome: "Alho", unidade: "un", quantidade: "1 cabeça", essencial: true },
+      {
+        id: "te-alho",
+        nome: "Alho",
+        unidade: "un",
+        quantidade: "1 cabeça",
+        formato: (n) => `1 cabeça (${plural(acima(n), "dente", "dentes")} nos caldinhos)`,
+        essencial: true,
+      },
+      {
+        id: "te-gengibre",
+        nome: "Gengibre",
+        unidade: "un",
+        // No plano, 1 cm por caldinho: a conta da semana sai em centímetros.
+        formato: (cm) => `1 pedaço (uns ${acima(cm)} cm para os caldinhos)`,
+        nota: "Serve também para o chá.",
+      },
       { id: "te-cebola", nome: "Cebola", unidade: "un", quantidade: "3 unidades", essencial: true },
       { id: "te-sal", nome: "Sal", unidade: "un", quantidade: "1 pacote", essencial: true },
     ],
   },
   {
     id: "bebidas",
-    nome: "Chás e rituais",
+    nome: "Água de coco, chás e rituais",
     icone: "🍵",
     itens: [
       {
+        id: "be-agua-coco",
+        nome: "Água de coco sem açúcar (opcional)",
+        unidade: "un",
+        quantidade: "se quiser: 300 ml por suco",
+        nota: "No lugar da água do Suco Detox. Aberta, dura poucos dias na geladeira.",
+        essencial: true,
+      },
+      {
         // Id novo: o "be-cha" de antes era só chá sem cafeína.
         id: "be-chas",
-        nome: "Chás da nutricionista (verde, gengibre, canela, hibisco, cavalinha, dente-de-leão)",
+        nome: "Chás da nutricionista, e um calmante para a noite",
         unidade: "un",
         quantidade: "1 ou 2 caixas",
-        nota: "Sem açúcar, até 1 litro por dia somando todos. O verde tem cafeína: à noite, prefira os outros.",
+        nota: "Sem açúcar, até 1 litro por dia somando todos. O verde tem cafeína: à noite, só o calmante.",
         essencial: true,
       },
       {
@@ -336,13 +298,19 @@ export const ESSENCIAIS = SHOPPING_LIST.flatMap((c) => c.itens.filter((i) => i.e
 
 const DIAS_DA_SEMANA = 7;
 
-/** Em quantos dias da semana ela come a opção 1 de cada refeição; o resto é a opção 2. */
+/**
+ * Em quantos dias da semana ela come a opção 1 de cada refeição; o resto é a
+ * opção 2. Só conta nas refeições com duas opções.
+ */
 export type DiasDaOpcao1 = Record<RefeicaoPlanoId, number>;
 
 export const DIAS_PADRAO: DiasDaOpcao1 = { cafe: 4, almoco: 4, lanche: 4 };
 
-/** Chave do localStorage: a divisão é do aparelho, como uma preferência de tela. */
-export const CHAVE_DIAS_LISTA = "mais-leve-lista-dias";
+/**
+ * Chave do localStorage: a divisão é do aparelho, como uma preferência de tela.
+ * Mudou com o plano de 20 dias: "opção 1 do lanche" passou a ser outra comida.
+ */
+export const CHAVE_DIAS_LISTA = "mais-leve-lista-dias-20";
 
 /** Aceita qualquer coisa (o que estava gravado) e devolve uma divisão válida, de 0 a 7. */
 export function normalizaDias(valor: unknown): DiasDaOpcao1 {
@@ -355,16 +323,16 @@ export function normalizaDias(valor: unknown): DiasDaOpcao1 {
   return dias;
 }
 
-/** Total da semana de cada ingrediente: Σ (porção × dias da opção). */
-export function totaisDaSemana(dias: DiasDaOpcao1): Map<string, number> {
+/** Total da semana de cada ingrediente na fase: Σ (porção × dias da opção). */
+export function totaisDaSemana(fase: FaseId, dias: DiasDaOpcao1): Map<string, number> {
   const totais = new Map<string, number>();
-  for (const refeicao of PLANO_ALIMENTAR) {
-    const daOpcao1 = dias[refeicao.id];
+  for (const refeicao of FASES[fase].refeicoes) {
+    const daOpcao1 = refeicao.opcoes.length > 1 ? dias[refeicao.id] : DIAS_DA_SEMANA;
     for (const opcao of refeicao.opcoes) {
       const n = opcao.numero === 1 ? daOpcao1 : DIAS_DA_SEMANA - daOpcao1;
       if (n <= 0) continue;
       for (const item of opcao.itens) {
-        for (const { id, qtd } of item.ingredientes) {
+        for (const { id, qtd } of item.ingredientes ?? []) {
           totais.set(id, (totais.get(id) ?? 0) + qtd * n);
         }
       }
@@ -380,9 +348,10 @@ export type LinhaDaLista = { item: ShoppingItem; total: number; quantidade: stri
  * usa e os essenciais de despensa; categoria sem nada some.
  */
 export function listaDaSemana(
+  fase: FaseId,
   dias: DiasDaOpcao1,
 ): { categoria: ShoppingCategory; itens: LinhaDaLista[] }[] {
-  const totais = totaisDaSemana(dias);
+  const totais = totaisDaSemana(fase, dias);
   return SHOPPING_LIST.map((categoria) => ({
     categoria,
     itens: categoria.itens
