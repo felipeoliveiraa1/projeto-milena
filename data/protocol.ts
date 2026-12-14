@@ -214,8 +214,8 @@ export const ROTINA_PADRAO: RotinaBloco[] = [
         // Pedido dela em 12/10. O id já existiu até 04/08 ("Reduzir telas"),
         // com o mesmo sentido; as marcas daquela época são de antes da jornada.
         // O celular pode ficar: ele é despertador, babá eletrônica e o jeito
-        // de pedir ajuda à noite — por isso o som do despertador e da babá fica ligado. Os registros da noite são feitos
-        // no app, então vêm antes.
+        // de pedir ajuda à noite — por isso o som do despertador e da babá fica
+        // ligado. Os registros da noite são feitos no app, então vêm antes.
         id: "r-n-telas",
         texto: "Telas fora 1 hora antes de dormir",
         detalhe:

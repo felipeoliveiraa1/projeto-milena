@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Moon, ShieldAlert, Timer, Utensils } from "lucide-react";
+import { ArrowRight, ChevronDown, Moon, ShieldAlert, Timer, Utensils } from "lucide-react";
 import {
   ALERTA_DO_PLANO,
   DIAS_DO_PLANO,
@@ -21,6 +22,9 @@ import { Card, CardContent, CardHeader, CardTitle, Eyebrow } from "@/components/
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { getDay, getTextoDoDia, setTextoDoDia, toggleMeal } from "@/lib/storage";
+import { HORA_VIRADA_DO_DIA, todayKey } from "@/lib/date";
+import { dataCurtaDe } from "@/lib/lembretes";
+import { useAgoraVivo } from "@/lib/now";
 import { duracaoJanela, formatarDuracao, horariosDaJanela, useJanela } from "@/lib/jejum";
 import { planoDaData, situacaoDoPlano } from "@/lib/plano";
 import { usePreferencias } from "@/lib/settings";
@@ -62,6 +66,11 @@ export function MealChecklist() {
   // Em que dia do plano de 20 dias a data cai; null nos dias do plano anterior.
   const situacao = situacaoDoPlano(data, prefs.planoInicio);
   const plano = planoDaData(data, prefs.planoInicio);
+  // Hoje ainda é do plano anterior: sem explicação, parece que o novo não
+  // entrou. De madrugada o calendário já está no dia 1 e o app ainda não.
+  const agora = useAgoraVivo();
+  const antesDoPlano = ehHoje && planoNovo && !carregando && !situacao;
+  const entraJa = agora !== null && todayKey(agora) >= prefs.planoInicio;
 
   useEffect(() => {
     // Resposta atrasada de outro dia (troca de dia, virada das 05:00) não vale.
@@ -209,6 +218,23 @@ export function MealChecklist() {
       </CardHeader>
 
       <CardContent className="space-y-2">
+        {antesDoPlano && agora && (
+          <div className="rounded-xl2 bg-gold-soft px-3.5 py-3 text-xs leading-relaxed text-gold">
+            <p>
+              <strong>O plano novo já está no app.</strong>{" "}
+              {entraJa
+                ? `Ele entra aqui às ${HORA_VIRADA_DO_DIA}h da manhã, quando o dia do app vira. As refeições abaixo ainda são as de ontem.`
+                : `Ele começa em ${dataCurtaDe(prefs.planoInicio)}. Até lá, ficam aqui as refeições do plano anterior.`}
+            </p>
+            <Link
+              href="/dieta#plano"
+              className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-sm font-bold underline-offset-4 hover:underline"
+            >
+              Ver o plano novo <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        )}
+
         {ehHoje ? (
           // A caixa existe desde o primeiro render, com a altura final: o
           // estado da janela só aparece depois de montar e não empurra a tela.
